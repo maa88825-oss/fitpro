@@ -1,0 +1,3371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MY PLAN — Pro Training Dashboard</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Barlow+Condensed:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Firebase SDK (v8 compat for single-file ease) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: {
+        'ar': ['IBM Plex Sans Arabic', 'sans-serif'],
+        'en': ['Outfit', 'sans-serif'],
+        'mono': ['JetBrains Mono', 'monospace'],
+        'barlow': ['Barlow Condensed', 'sans-serif'],
+      },
+    }
+  }
+}
+</script>
+
+<style>
+  html, body { font-family: 'IBM Plex Sans Arabic', sans-serif; }
+  .font-en { font-family: 'Outfit', sans-serif; letter-spacing: -0.01em; }
+  .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #020617; }
+  ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(30,41,59,0.4) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30,41,59,0.4) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: -1px -1px;
+  }
+
+  .glow-emerald { box-shadow: 0 0 0 1px rgba(16,185,129,0.2), 0 8px 32px -8px rgba(16,185,129,0.25); }
+  .glow-amber   { box-shadow: 0 0 0 1px rgba(245,158,11,0.2), 0 8px 32px -8px rgba(245,158,11,0.25); }
+  .glow-cyan    { box-shadow: 0 0 0 1px rgba(34,211,238,0.2), 0 8px 32px -8px rgba(34,211,238,0.25); }
+  .glow-rose    { box-shadow: 0 0 0 1px rgba(244,63,94,0.2),  0 8px 32px -8px rgba(244,63,94,0.25); }
+  .glow-indigo  { box-shadow: 0 0 0 1px rgba(99,102,241,0.2), 0 8px 32px -8px rgba(99,102,241,0.25); }
+  .glow-gold    { box-shadow: 0 0 0 1px rgba(245,166,35,0.2), 0 8px 32px -8px rgba(245,166,35,0.3); }
+
+  .coach-header {
+    background:
+      radial-gradient(ellipse at top right, rgba(245,166,35,0.12), transparent 60%),
+      linear-gradient(135deg, rgba(15,23,42,0.9) 0%, rgba(2,6,23,0.95) 100%);
+    border: 1px solid rgba(245,166,35,0.18);
+    position: relative;
+    overflow: hidden;
+  }
+  .coach-header::before {
+    content:'';
+    position:absolute;
+    inset:0;
+    background-image:
+      linear-gradient(rgba(245,166,35,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,166,35,0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events:none;
+  }
+  .coach-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    color: #f5a623;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-shadow: 0 2px 24px rgba(245,166,35,0.25);
+  }
+  .coach-title {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 500;
+    color: #94a3b8;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+  }
+  .gold-divider {
+    background: linear-gradient(90deg, transparent, rgba(245,166,35,0.5), transparent);
+    height: 1px;
+  }
+  .gold-text { color: #f5a623; }
+  .gold-bg-soft { background: linear-gradient(135deg, rgba(245,166,35,0.15), rgba(245,166,35,0.03)); }
+  .gold-border { border-color: rgba(245,166,35,0.4) !important; }
+
+  .tab-panel { animation: fade .35s ease both; }
+  @keyframes fade {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .nav-active {
+    background: linear-gradient(90deg, rgba(16,185,129,0.12), rgba(16,185,129,0.02));
+    border-color: rgba(16,185,129,0.4);
+  }
+  .nav-active .nav-icon-bg {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+  }
+  .nav-active .nav-bar {
+    background: linear-gradient(180deg, #10b981, #06b6d4);
+  }
+
+  .lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+  .lift:hover { transform: translateY(-2px); border-color: rgba(71,85,105,0.7); }
+
+  .toggle-track { position: relative; width: 64px; height: 30px; background:#1e293b; border-radius:999px; cursor:pointer; transition: background .25s; }
+  .toggle-thumb { position:absolute; top:3px; right:3px; width:24px; height:24px; background: linear-gradient(135deg,#10b981,#06b6d4); border-radius:999px; transition: transform .25s ease, background .25s; }
+  .toggle-track[data-on="lb"] .toggle-thumb { transform: translateX(-34px); background: linear-gradient(135deg,#f59e0b,#fb923c); }
+
+  .deload-row { background: rgba(51,65,85,0.4); }
+  .deload-row td { color: #94a3b8 !important; }
+
+  .ex-selected {
+    background: linear-gradient(135deg, rgba(34,211,238,0.18), rgba(34,211,238,0.06));
+    border-color: rgba(34,211,238,0.6) !important;
+  }
+  .ex-selected .ex-check { opacity: 1; transform: scale(1); }
+
+  .chip { display:inline-flex; align-items:center; gap:.4rem; padding:.25rem .65rem; border-radius:999px; font-size:.7rem; font-weight:600; letter-spacing:.02em; }
+
+  .rating-excellent { background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(16,185,129,0.05)); color:#34d399; border:1px solid rgba(16,185,129,0.3); }
+  .rating-good      { background: linear-gradient(135deg, rgba(34,211,238,0.2), rgba(34,211,238,0.05));  color:#22d3ee; border:1px solid rgba(34,211,238,0.3); }
+  .rating-average   { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(245,158,11,0.05)); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); }
+  .rating-belowavg  { background: linear-gradient(135deg, rgba(249,115,22,0.2), rgba(249,115,22,0.05)); color:#fb923c; border:1px solid rgba(249,115,22,0.3); }
+  .rating-poor      { background: linear-gradient(135deg, rgba(244,63,94,0.2), rgba(244,63,94,0.05));    color:#fb7185; border:1px solid rgba(244,63,94,0.3); }
+  .rating-row-active { background: rgba(245,166,35,0.06); }
+  .rating-cell-active { box-shadow: 0 0 0 2px #f5a623; transform: scale(1.04); z-index: 2; position: relative; }
+
+  .progress-bar { position: relative; height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+  .progress-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .progress-marker { position: absolute; top: -4px; width: 2px; height: 16px; background: #fff; opacity: 0.6; }
+
+  .result-reveal { animation: revealUp .5s cubic-bezier(.4,0,.2,1) both; }
+  @keyframes revealUp {
+    from { opacity: 0; transform: translateY(12px) scale(.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .opt-btn {
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    border: 1px solid #1e293b;
+    background: #0f172a;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .opt-btn:hover { border-color: #334155; color: #cbd5e1; }
+  .opt-btn.active {
+    border-color: rgba(245,166,35,0.5);
+    background: linear-gradient(135deg, rgba(245,166,35,0.15), rgba(245,166,35,0.03));
+    color: #f5a623;
+  }
+
+  .type-btn {
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    border: 1px solid #1e293b;
+    background: #0f172a;
+    color: #94a3b8;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .type-btn:hover { border-color: #334155; }
+  .type-btn.active { border-color: rgba(99,102,241,0.5); background: rgba(99,102,241,0.12); color: #818cf8; }
+
+  /* Auth Screens */
+  .auth-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .auth-card {
+    background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(2,6,23,0.98));
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 1.5rem;
+    width: 100%;
+    max-width: 420px;
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, #f5a623, #ea7d0c, #f5a623);
+  }
+  .auth-input {
+    width: 100%;
+    background: rgba(30,41,59,0.5);
+    border: 1px solid rgba(51,65,85,0.6);
+    border-radius: 0.875rem;
+    padding: 0.875rem 1rem;
+    color: #e2e8f0;
+    font-size: 0.95rem;
+    transition: all .2s;
+    outline: none;
+  }
+  .auth-input:focus {
+    border-color: rgba(245,166,35,0.5);
+    background: rgba(30,41,59,0.7);
+    box-shadow: 0 0 0 3px rgba(245,166,35,0.1);
+  }
+  .auth-input::placeholder { color: #64748b; }
+  .auth-btn {
+    width: 100%;
+    padding: 0.875rem;
+    border-radius: 0.875rem;
+    background: linear-gradient(135deg, #f5a623, #ea7d0c);
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 1rem;
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(245,166,35,0.3);
+  }
+  .auth-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+  .auth-link {
+    color: #f5a623;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity .2s;
+  }
+  .auth-link:hover { opacity: 0.8; text-decoration: underline; }
+  .auth-error {
+    background: rgba(244,63,94,0.1);
+    border: 1px solid rgba(244,63,94,0.3);
+    color: #fb7185;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+  .auth-success {
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    color: #34d399;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  /* Pending screen */
+  .pending-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+  .pending-card {
+    background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(2,6,23,0.98));
+    border: 1px solid rgba(99,102,241,0.2);
+    border-radius: 1.5rem;
+    width: 100%;
+    max-width: 480px;
+    padding: 2.5rem;
+    text-align: center;
+  }
+  .pulse-ring {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: 2px solid rgba(99,102,241,0.3);
+    position: relative;
+    margin: 0 auto 1.5rem;
+  }
+  .pulse-ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid rgba(99,102,241,0.2);
+    animation: pulseRing 2s ease-out infinite;
+  }
+  @keyframes pulseRing {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+</style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+<!-- Ambient background glow -->
+<div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+  <div class="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-emerald-500/5 blur-3xl"></div>
+  <div class="absolute top-1/2 -left-60 w-[500px] h-[500px] rounded-full bg-cyan-500/5 blur-3xl"></div>
+  <div class="absolute bottom-0 right-1/3 w-[400px] h-[400px] rounded-full bg-amber-500/5 blur-3xl"></div>
+</div>
+
+<!-- ============================== -->
+<!-- AUTH SCREENS (Login / Sign Up) -->
+<!-- ============================== -->
+<div id="authContainer">
+  <!-- Login Screen -->
+  <div id="loginScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 mx-auto mb-4">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8">
+            <path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/>
+            <path d="M18 22l4-4"/><path d="M2 6l4-4"/>
+            <path d="M3 10l7-7"/><path d="M14 21l7-7"/>
+          </svg>
+        </div>
+        <h1 class="font-barlow font-extrabold text-3xl tracking-wider" style="color:#f5a623">MY PLAN</h1>
+        <p class="text-xs text-slate-500 mt-1 tracking-widest font-barlow uppercase">Pro Coach Dashboard</p>
+      </div>
+
+      <div id="loginError"></div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5 font-medium">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" class="auth-input" placeholder="your@email.com" dir="ltr" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5 font-medium">كلمة المرور</label>
+          <input type="password" id="loginPassword" class="auth-input" placeholder="••••••••" dir="ltr" />
+        </div>
+        <button id="loginBtn" class="auth-btn mt-2">تسجيل الدخول</button>
+      </div>
+
+      <div class="mt-6 pt-6 border-t border-slate-800 text-center text-sm text-slate-400">
+        ليس لديك حساب؟
+        <span class="auth-link mr-1" id="showSignup">إنشاء حساب جديد</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sign Up Screen -->
+  <div id="signupScreen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/30 mx-auto mb-3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-7 h-7"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        </div>
+        <h2 class="font-bold text-xl">إنشاء حساب جديد</h2>
+        <p class="text-xs text-slate-500 mt-1">سيتم مراجعة طلبك من قبل المدرب قبل التفعيل</p>
+      </div>
+
+      <div id="signupError"></div>
+      <div id="signupSuccess"></div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5 font-medium">الاسم الكامل</label>
+          <input type="text" id="signupName" class="auth-input" placeholder="محمد علي" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5 font-medium">البريد الإلكتروني</label>
+          <input type="email" id="signupEmail" class="auth-input" placeholder="your@email.com" dir="ltr" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5 font-medium">كلمة المرور</label>
+          <input type="password" id="signupPassword" class="auth-input" placeholder="6 أحرف على الأقل" dir="ltr" />
+        </div>
+        <button id="signupBtn" class="auth-btn mt-2" style="background: linear-gradient(135deg, #10b981, #059669);">إنشاء الحساب</button>
+      </div>
+
+      <div class="mt-6 pt-6 border-t border-slate-800 text-center text-sm text-slate-400">
+        لديك حساب بالفعل؟
+        <span class="auth-link mr-1" id="showLogin">تسجيل الدخول</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Approval Screen -->
+<div id="pendingScreen" class="pending-screen hidden">
+  <div class="pending-card">
+    <div class="pulse-ring">
+      <div class="absolute inset-0 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2" class="w-7 h-7"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+    </div>
+    <h2 class="text-xl font-bold mb-2">بانتظار الموافقة</h2>
+    <p class="text-sm text-slate-400 leading-7 mb-6">
+      تم إنشاء حسابك بنجاح. حسابك حالياً <span class="text-rose-400 font-semibold">غير فعال</span>.
+      <br>سيتمكن المدرب من مراجعة طلبك وتفعيل حسابك من لوحة تحكم Firebase.
+    </p>
+    <div class="bg-slate-800/50 rounded-xl p-4 text-xs text-slate-400 leading-6 text-right border border-slate-800">
+      <p class="mb-1"><span class="text-amber-400 font-semibold">للمدرب (Admin):</span></p>
+      <p>1. افتح <span class="font-en text-slate-300">Firebase Console &gt; Firestore Database</span></p>
+      <p>2. انتقل إلى مجموعة <span class="font-en text-slate-300">users</span></p>
+      <p>3. ابحث عن بريد المستخدم وغيّر حقل <span class="font-en text-slate-300">status</span> إلى <span class="font-en text-emerald-400">active</span></p>
+    </div>
+    <button id="logoutPendingBtn" class="mt-6 px-6 py-2.5 rounded-xl border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500 transition text-sm">
+      تسجيل الخروج
+    </button>
+  </div>
+</div>
+
+<!-- ============================== -->
+<!-- MAIN APP (hidden until auth)   -->
+<!-- ============================== -->
+<div id="appContainer" class="hidden">
+  <div class="flex min-h-screen">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 h-screen w-72 bg-slate-900/80 backdrop-blur-xl border-l border-slate-800 flex flex-col z-40 transition-transform duration-300 translate-x-full lg:translate-x-0">
+      <div class="px-6 py-6 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                <path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/>
+                <path d="M18 22l4-4"/><path d="M2 6l4-4"/>
+                <path d="M3 10l7-7"/><path d="M14 21l7-7"/>
+              </svg>
+            </div>
+            <div class="absolute -bottom-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-slate-900 animate-pulse"></div>
+          </div>
+          <div>
+            <h1 class="font-barlow font-extrabold text-2xl tracking-wider leading-none" style="color:#f5a623">MY PLAN</h1>
+            <p class="text-[10px] text-slate-500 -mt-0.5 tracking-widest font-barlow uppercase">Pro Coach Dashboard</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <p class="px-3 py-2 text-[10px] font-semibold tracking-[0.2em] text-slate-500 uppercase">الأقسام التدريبية</p>
+
+        <button data-tab="rm-calc" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">حاسبة الـ 1RM</div>
+            <div class="text-[10px] text-slate-500 font-mono">Max Strength</div>
+          </div>
+        </button>
+
+        <button data-tab="dictionary" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">قاموس التمارين</div>
+            <div class="text-[10px] text-slate-500 font-mono">Exercise Library</div>
+          </div>
+        </button>
+
+        <button data-tab="gym-program" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><path d="M6.5 6.5l11 11"/><path d="M21 21l-1-1"/><path d="M3 3l1 1"/><path d="M18 22l4-4"/><path d="M2 6l4-4"/><path d="M3 10l7-7"/><path d="M14 21l7-7"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">برنامج التقويات</div>
+            <div class="text-[10px] text-slate-500 font-mono">12-Week Wave</div>
+          </div>
+        </button>
+
+        <button data-tab="run-program" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><circle cx="13" cy="4" r="2"/><path d="M4 17l5-1 1.5-3L8 11l-2 4M14 9l3 3 3 1M10 21l1-5 3-2 2 3v4"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">برنامج الجري</div>
+            <div class="text-[10px] text-slate-500 font-mono">Run · 12 Weeks</div>
+          </div>
+        </button>
+
+        <button data-tab="row-program" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><path d="M2 12h20"/><path d="M5 12V7l4 5-4 5v-5"/><path d="M19 12V7l-4 5 4 5v-5"/><circle cx="12" cy="12" r="1"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">برنامج التجديف</div>
+            <div class="text-[10px] text-slate-500 font-mono">Concept 2</div>
+          </div>
+        </button>
+
+        <p class="px-3 pt-4 pb-2 text-[10px] font-semibold tracking-[0.2em] text-slate-500 uppercase">التقييم والتحليل</p>
+
+        <button data-tab="fitness-tests" class="nav-btn w-full flex items-center gap-3 px-3 py-3 rounded-xl border border-transparent hover:bg-slate-800/40 transition group">
+          <span class="nav-bar w-1 h-8 rounded-full bg-slate-700 transition"></span>
+          <span class="nav-icon-bg w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center text-slate-400 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </span>
+          <div class="flex-1 text-right">
+            <div class="text-sm font-medium">اختبارات اللياقة</div>
+            <div class="text-[10px] text-slate-500 font-mono">Fitness Tests</div>
+          </div>
+        </button>
+      </nav>
+
+      <!-- User Profile + Logout in Sidebar -->
+      <div class="p-4 border-t border-slate-800 space-y-2">
+        <div class="flex items-center gap-3 px-3 py-3 rounded-xl gold-bg-soft border border-amber-500/20">
+          <div id="userAvatar" class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20">ME</div>
+          <div class="flex-1 min-w-0">
+            <p id="userName" class="font-barlow font-bold text-sm truncate tracking-wide" style="color:#f5a623">MEMBER</p>
+            <p id="userEmail" class="text-[10px] text-slate-500 font-barlow truncate">member@email.com</p>
+          </div>
+          <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+        </div>
+        <button id="logoutBtn" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-800 hover:border-rose-500/40 hover:bg-rose-500/5 hover:text-rose-400 text-slate-400 text-xs transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Mobile Topbar -->
+    <header class="lg:hidden fixed top-0 inset-x-0 h-14 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800 flex items-center justify-between px-4 z-30">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-4 h-4"><path d="M6.5 6.5l11 11"/></svg>
+        </div>
+        <span class="font-barlow font-extrabold tracking-widest" style="color:#f5a623">MY PLAN</span>
+      </div>
+      <button id="menuBtn" class="p-2 rounded-lg hover:bg-slate-800">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-6 h-6"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 lg:mr-0 mt-14 lg:mt-0 min-w-0">
+      <div class="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-10">
+
+        <!-- Coach Header -->
+        <div class="coach-header rounded-3xl px-6 md:px-10 py-6 md:py-8 mb-8 md:mb-10">
+          <div class="relative flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            <div>
+              <div class="flex items-center gap-3 mb-2">
+                <span class="w-1.5 h-1.5 rounded-full" style="background:#f5a623"></span>
+                <span class="coach-title text-[10px] md:text-xs">Personal Dashboard</span>
+                <span class="flex-1 max-w-[80px] gold-divider"></span>
+              </div>
+              <h1 id="dashboardName" class="coach-name text-5xl md:text-6xl lg:text-7xl">MEMBER</h1>
+              <p class="coach-title text-xs md:text-sm mt-3">FITNESS MEMBER</p>
+            </div>
+            <div class="flex flex-row md:flex-col gap-3 items-stretch">
+              <div class="bg-slate-900/70 border border-amber-500/20 rounded-xl px-4 py-3 backdrop-blur-sm flex-1 md:min-w-[160px]">
+                <div class="text-[9px] text-slate-500 font-barlow tracking-widest uppercase">Today</div>
+                <div id="coachDate" class="font-barlow font-semibold text-base text-slate-200 mt-0.5"></div>
+              </div>
+              <div class="bg-slate-900/70 border border-amber-500/20 rounded-xl px-4 py-3 backdrop-blur-sm flex-1 md:min-w-[160px]">
+                <div class="text-[9px] text-slate-500 font-barlow tracking-widest uppercase">Status</div>
+                <div class="flex items-center gap-2 mt-1">
+                  <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                  <span class="font-barlow font-semibold text-sm text-emerald-400">Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 1: 1RM CALCULATOR -->
+        <section id="panel-rm-calc" class="tab-panel">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span class="font-mono">MASTER DATA</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">حاسبة الحدّ الأقصى <span class="font-en text-emerald-400">1RM</span></h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">المرجع الأساسي لقياس القوة البدنية — معادلة <span class="font-en font-medium">Epley</span> مع جداول شدة دقيقة من 50% إلى 100%.</p>
+            </div>
+            <div class="flex items-center gap-3 self-start md:self-end p-1.5 bg-slate-900 border border-slate-800 rounded-2xl">
+              <span id="unitKgLabel" class="font-mono text-sm font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 transition">KG</span>
+              <div id="unitToggle" class="toggle-track" data-on="kg" role="switch" aria-label="تبديل الوحدة">
+                <div class="toggle-thumb"></div>
+              </div>
+              <span id="unitLbLabel" class="font-mono text-sm font-semibold px-3 py-1.5 rounded-xl text-slate-500 transition">LB</span>
+            </div>
+          </div>
+          <div id="rmCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+          <div class="mt-8 p-5 rounded-2xl bg-slate-900/60 border border-slate-800 grid-bg">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              </div>
+              <div class="text-sm text-slate-300">
+                <p class="font-semibold mb-1">المعادلة المستخدمة — <span class="font-en text-emerald-400">Epley Formula</span></p>
+                <p class="font-mono text-xs text-slate-400">1RM = Weight × ( 1 + Reps / 30 )</p>
+                <p class="text-xs text-slate-500 mt-2">يتم حفظ جميع القيم تلقائياً في السحابة <span class="font-en">(Cloud Firestore)</span> لحسابك الشخصي.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: EXERCISE DICTIONARY -->
+        <section id="panel-dictionary" class="tab-panel hidden">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                  <span class="font-mono">EXERCISE LIBRARY</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">قاموس التمارين</h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">قاعدة بيانات شاملة بأسماء إنجليزية معتمدة. اختر تمارينك ليتم إدراجها تلقائياً في برنامج التقويات.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-800">
+                <div class="text-[10px] text-slate-500 font-mono uppercase tracking-widest">Selected</div>
+                <div class="font-en font-bold text-2xl text-cyan-400" id="selectedCount">0</div>
+              </div>
+              <button id="clearSelection" class="px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-rose-500/50 hover:text-rose-400 text-sm transition">مسح الاختيار</button>
+            </div>
+          </div>
+          <div id="categoryFilters" class="flex flex-wrap gap-2 mb-6"></div>
+          <div id="dictionaryGrid" class="space-y-8"></div>
+        </section>
+
+        <!-- TAB 3: GYM STRENGTH PROGRAM -->
+        <section id="panel-gym-program" class="tab-panel hidden">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                  <span class="font-mono">WAVE PERIODIZATION · 12 WEEKS</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">برنامج التقويات</h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">نظام الموجات الاحترافي: ٣ دورات × ٤ أسابيع — أساس، تطور، ذروة، استشفاء.</p>
+            </div>
+            <div class="flex items-end gap-3">
+              <div class="flex flex-col gap-1">
+                <label class="text-[10px] text-slate-500 font-mono uppercase tracking-widest">أيام التدريب</label>
+                <select id="gymDaysPerWeek" class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 text-sm focus:border-amber-500/50 focus:outline-none transition">
+                  <option value="1">يوم واحد / أسبوع</option>
+                  <option value="2">يومان / أسبوع</option>
+                  <option value="3" selected>٣ أيام / أسبوع</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 md:p-6 mb-6">
+            <div class="flex items-center gap-2 mb-4">
+              <div class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M12 2v20M2 12h20"/></svg>
+              </div>
+              <h3 class="font-semibold">إدخال أوزان <span class="font-en text-amber-400">10RM</span></h3>
+              <span class="font-mono text-[10px] text-slate-500 mr-auto">1RM = 10RM ÷ 0.75</span>
+            </div>
+            <div id="tenRMInputs" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div class="col-span-full text-center text-slate-500 text-sm py-8">
+                <p>لم يتم اختيار تمارين بعد.</p>
+                <p class="text-xs mt-1">انتقل إلى <span class="font-en text-cyan-400">Exercise Dictionary</span> لاختيار تمارينك.</p>
+              </div>
+            </div>
+          </div>
+          <div id="gymProgramOutput" class="space-y-6"></div>
+        </section>
+
+        <!-- TAB 4: RUN PROGRAM -->
+        <section id="panel-run-program" class="tab-panel hidden">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                  <span class="font-mono">RUN PROGRAM · 12 WEEKS</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">برنامج تطوير الجري</h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">معايير دولية — <span class="font-en">Cooper · VDOT · Karvonen</span> — خطط مخصصة لـ ٤ مستويات اختبار.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </div>
+                بيانات الاختبار
+              </h3>
+              <div class="mb-4">
+                <label class="text-xs text-slate-400 mb-2 block">نوع الاختبار</label>
+                <div class="flex flex-wrap gap-2" id="runTestSelector">
+                  <button data-test="30min" class="opt-btn active">٣٠ دقيقة</button>
+                  <button data-test="3k" class="opt-btn">٣ كم</button>
+                  <button data-test="5k" class="opt-btn">٥ كم</button>
+                  <button data-test="10k" class="opt-btn">١٠ كم</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div id="runInput30min">
+                  <label class="text-xs text-slate-400 mb-1 block">المسافة في ٣٠ دقيقة <span class="font-en text-slate-500">(meters)</span></label>
+                  <input type="number" id="runDistance" placeholder="5000" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:border-rose-500/50 focus:outline-none transition" />
+                </div>
+                <div id="runInputTime" class="hidden">
+                  <label class="text-xs text-slate-400 mb-1 block">الزمن <span class="font-en text-slate-500">(mm:ss)</span></label>
+                  <div class="relative">
+                    <input type="text" id="runTime" placeholder="15:30" maxlength="5"
+                      class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-2xl text-center tracking-widest focus:border-rose-500/50 focus:outline-none transition" />
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500">MIN:SEC</span>
+                  </div>
+                </div>
+                <div>
+                  <label class="text-xs text-slate-400 mb-1 block">أيام التدريب أسبوعياً</label>
+                  <select id="runDaysPerWeek" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 focus:border-rose-500/50 focus:outline-none transition">
+                    <option value="1">يوم واحد</option>
+                    <option value="2">يومان</option>
+                    <option value="3" selected>٣ أيام</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-slate-400 mb-1 block">العمر <span class="font-en text-slate-500">(years)</span></label>
+                  <input type="number" id="runAge" placeholder="30" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:border-rose-500/50 focus:outline-none transition" />
+                </div>
+                <div>
+                  <label class="text-xs text-slate-400 mb-1 block">نبض الراحة <span class="font-en text-slate-500">(bpm)</span></label>
+                  <input type="number" id="runRestHR" placeholder="60" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:border-rose-500/50 focus:outline-none transition" />
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </div>
+                <span>الحسابات الأساسية</span>
+              </h3>
+              <div id="runStats" class="grid grid-cols-2 gap-3 text-sm"></div>
+              <div class="mt-5 pt-5 border-t border-slate-800">
+                <p class="text-xs text-slate-500 mb-3">مناطق النبض — <span class="font-en">Karvonen Zones</span></p>
+                <div id="runZones" class="space-y-2"></div>
+              </div>
+            </div>
+          </div>
+          <div id="runProgramOutput" class="space-y-5"></div>
+        </section>
+
+        <!-- TAB 5: ROWING PROGRAM -->
+        <section id="panel-row-program" class="tab-panel hidden">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                  <span class="font-mono">CONCEPT 2 · 12 WEEKS</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">برنامج التجديف</h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">٣ اختبارات × ٣ أنواع لاعبين — خطط مبنية على معايير <span class="font-en">Concept 2</span> الدولية.</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                بيانات اختبار التجديف
+              </h3>
+              <div class="mb-4">
+                <label class="text-xs text-slate-400 mb-2 block">مسافة الاختبار</label>
+                <div class="flex flex-wrap gap-2" id="rowDistSelector">
+                  <button data-dist="500" class="opt-btn">٥٠٠ م</button>
+                  <button data-dist="1000" class="opt-btn">١٠٠٠ م</button>
+                  <button data-dist="2000" class="opt-btn active">٢٠٠٠ م</button>
+                </div>
+              </div>
+              <div class="mb-4">
+                <label class="text-xs text-slate-400 mb-2 block">نوع اللاعب</label>
+                <div class="flex flex-wrap gap-2" id="rowTypeSelector">
+                  <button data-ptype="speed" class="type-btn">⚡ السرعة</button>
+                  <button data-ptype="endurance" class="type-btn active">🌀 التحمل</button>
+                  <button data-ptype="speed-endurance" class="type-btn">🔥 تحمل السرعة</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="md:col-span-2">
+                  <label class="text-xs text-slate-400 mb-1 block">زمن الاختبار الحالي <span class="font-en text-slate-500">(mm:ss)</span></label>
+                  <div class="relative">
+                    <input type="text" id="rowTime" placeholder="6:20" maxlength="5"
+                      class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-2xl text-center tracking-widest focus:border-indigo-500/50 focus:outline-none transition" />
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500">MIN:SEC</span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mt-1.5 text-center font-mono">مثال: 6:20 — ست دقائق وعشرون ثانية</p>
+                </div>
+                <div>
+                  <label class="text-xs text-slate-400 mb-1 block">أيام التدريب أسبوعياً</label>
+                  <select id="rowDaysPerWeek" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 focus:border-indigo-500/50 focus:outline-none transition">
+                    <option value="1">يوم واحد</option>
+                    <option value="2">يومان</option>
+                    <option value="3" selected>٣ أيام</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-xs text-slate-400 mb-1 block"><span class="font-en">Damper Setting</span></label>
+                  <select id="rowDamper" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 focus:border-indigo-500/50 focus:outline-none transition">
+                    <option value="3">3 — Endurance</option>
+                    <option value="4" selected>4 — Mixed (Hyrox)</option>
+                    <option value="5">5 — Power</option>
+                    <option value="6">6 — Strength</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+              <h3 class="font-semibold mb-4 flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M2 12h20"/><path d="M5 12V7l4 5-4 5v-5"/><path d="M19 12V7l-4 5 4 5v-5"/></svg>
+                </div>
+                المخرجات المحسوبة
+              </h3>
+              <div id="rowStats" class="grid grid-cols-2 gap-3"></div>
+              <div class="mt-5 pt-5 border-t border-slate-800 text-xs text-slate-500 leading-6">
+                <p><span class="font-en text-indigo-400">Target Split</span> = الزمن المستهدف لكل ٥٠٠م، يُحسب بقسمة زمن الاختبار على (مسافة ÷ ٥٠٠).</p>
+                <p class="mt-1">الخطط مبنية على تصنيف <span class="font-en">Concept 2</span> الدولي: <span class="font-en">Speed (SPM 30–36)</span> · <span class="font-en">Endurance (SPM 18–22)</span> · <span class="font-en">Speed-Endurance (SPM 24–28)</span>.</p>
+              </div>
+            </div>
+          </div>
+          <div id="rowProgramOutput" class="space-y-5"></div>
+        </section>
+
+        <!-- TAB 6: FITNESS TESTS -->
+        <section id="panel-fitness-tests" class="tab-panel hidden">
+          <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="chip border" style="background:rgba(245,166,35,0.1); color:#f5a623; border-color:rgba(245,166,35,0.3)">
+                  <span class="w-1.5 h-1.5 rounded-full" style="background:#f5a623"></span>
+                  <span class="font-mono">FITNESS ASSESSMENT</span>
+                </span>
+              </div>
+              <h2 class="text-3xl md:text-4xl font-bold tracking-tight">قسم الاختبارات</h2>
+              <p class="text-slate-400 mt-2 text-sm md:text-base">معايير دولية لتقييم اللياقة البدنية للرجال حسب العمر — <span class="font-en">Cooper · Push-ups · Squats · Rowing · InBody</span></p>
+            </div>
+          </div>
+          <div id="testsSubNav" class="flex flex-wrap gap-2 mb-6">
+            <button data-subtab="cooper" class="subtab-btn px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-sm font-medium text-slate-300 transition">
+              <span class="font-en">Cooper Test</span>
+              <span class="text-slate-500 text-xs mr-1">· 12 دقيقة</span>
+            </button>
+            <button data-subtab="pushups" class="subtab-btn px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-sm font-medium text-slate-300 transition">
+              <span class="font-en">Push-Ups</span>
+              <span class="text-slate-500 text-xs mr-1">· دقيقة</span>
+            </button>
+            <button data-subtab="squats" class="subtab-btn px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-sm font-medium text-slate-300 transition">
+              <span class="font-en">Squats</span>
+              <span class="text-slate-500 text-xs mr-1">· دقيقتان</span>
+            </button>
+            <button data-subtab="rowing-test" class="subtab-btn px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-sm font-medium text-slate-300 transition">
+              <span class="font-en">Rowing Test</span>
+              <span class="text-slate-500 text-xs mr-1">· 500/1000/2000م</span>
+            </button>
+            <button data-subtab="inbody" class="subtab-btn px-4 py-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-slate-700 text-sm font-medium text-slate-300 transition">
+              <span class="font-en">InBody Report</span>
+            </button>
+          </div>
+
+          <!-- COOPER -->
+          <div id="subpanel-cooper" class="subpanel">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(245,166,35,0.1); color:#f5a623; border:1px solid rgba(245,166,35,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </div>
+                  اختبار <span class="font-en">Cooper</span>
+                </h3>
+                <p class="text-xs text-slate-400 leading-6 mb-5">قم بالجري لأقصى مسافة ممكنة خلال <span class="font-en">12</span> دقيقة، ثم أدخل المسافة بالأمتار لتقييم لياقتك القلبية التنفسية.</p>
+                <div class="space-y-3">
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">العمر <span class="font-en text-slate-500">(years)</span></label>
+                    <input type="number" id="cooperAge" placeholder="30" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">المسافة المقطوعة <span class="font-en text-slate-500">(meters)</span></label>
+                    <input type="number" id="cooperDistance" placeholder="2400" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                </div>
+                <div id="cooperResult" class="mt-5 hidden result-reveal"></div>
+              </div>
+              <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-5 overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-semibold flex items-center gap-2">جدول التقييم — <span class="font-en">Men</span></h3>
+                  <span class="text-[10px] text-slate-500 font-mono">DISTANCE IN METERS</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="cooperTable" class="w-full text-xs md:text-sm">
+                    <thead>
+                      <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                        <th class="px-2 py-2 text-right font-medium">العمر</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#34d399">Excellent</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#22d3ee">Good</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fbbf24">Average</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb923c">Below Avg</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb7185">Poor</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PUSH-UPS -->
+          <div id="subpanel-pushups" class="subpanel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(245,166,35,0.1); color:#f5a623; border:1px solid rgba(245,166,35,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M3 12h18"/><path d="M5 12V8m14 4V8M7 12v4m10-4v4"/></svg>
+                  </div>
+                  اختبار <span class="font-en">Push-Ups</span>
+                </h3>
+                <p class="text-xs text-slate-400 leading-6 mb-5">أكبر عدد ممكن من تمرين الضغط الكامل في دقيقة واحدة دون استراحة لتقييم قوة وتحمّل الجزء العلوي.</p>
+                <div class="space-y-3">
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">العمر <span class="font-en text-slate-500">(years)</span></label>
+                    <input type="number" id="pushupsAge" placeholder="30" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">عدد التكرارات في دقيقة</label>
+                    <input type="number" id="pushupsReps" placeholder="40" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                </div>
+                <div id="pushupsResult" class="mt-5 hidden result-reveal"></div>
+              </div>
+              <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-semibold">جدول التقييم — <span class="font-en">Men</span></h3>
+                  <span class="text-[10px] text-slate-500 font-mono">REPS / 1 MINUTE</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="pushupsTable" class="w-full text-xs md:text-sm">
+                    <thead>
+                      <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                        <th class="px-2 py-2 text-right font-medium">العمر</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#34d399">Excellent</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#22d3ee">Good</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fbbf24">Average</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb923c">Below Avg</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb7185">Poor</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SQUATS -->
+          <div id="subpanel-squats" class="subpanel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(245,166,35,0.1); color:#f5a623; border:1px solid rgba(245,166,35,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M9 2v8m-4 4h8m-8 6h8"/></svg>
+                  </div>
+                  اختبار <span class="font-en">Squats</span>
+                </h3>
+                <p class="text-xs text-slate-400 leading-6 mb-5">أكبر عدد من تمارين <span class="font-en">Bodyweight Squats</span> الكاملة خلال دقيقتين لتقييم قوة وتحمّل الأرجل.</p>
+                <div class="space-y-3">
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">العمر <span class="font-en text-slate-500">(years)</span></label>
+                    <input type="number" id="squatsAge" placeholder="30" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">عدد التكرارات في دقيقتين</label>
+                    <input type="number" id="squatsReps" placeholder="50" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                </div>
+                <div id="squatsResult" class="mt-5 hidden result-reveal"></div>
+              </div>
+              <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-semibold">جدول التقييم — <span class="font-en">Men</span></h3>
+                  <span class="text-[10px] text-slate-500 font-mono">REPS / 2 MINUTES</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="squatsTable" class="w-full text-xs md:text-sm">
+                    <thead>
+                      <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                        <th class="px-2 py-2 text-right font-medium">العمر</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#34d399">Excellent</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#22d3ee">Good</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fbbf24">Average</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb923c">Below Avg</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb7185">Poor</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ROWING TEST -->
+          <div id="subpanel-rowing-test" class="subpanel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(99,102,241,0.1); color:#818cf8; border:1px solid rgba(99,102,241,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M2 12h20"/><path d="M5 12V7l4 5-4 5v-5"/><path d="M19 12V7l-4 5 4 5v-5"/><circle cx="12" cy="12" r="1"/></svg>
+                  </div>
+                  اختبار <span class="font-en">Concept 2</span>
+                </h3>
+                <p class="text-xs text-slate-400 leading-6 mb-5">أدخل مسافة الاختبار وزمنك الحالي لمقارنة أدائك مع معايير <span class="font-en">Concept 2</span> العالمية.</p>
+                <div class="space-y-3">
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">مسافة الاختبار</label>
+                    <select id="rowTestDist" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition">
+                      <option value="500">500 متر</option>
+                      <option value="1000">1000 متر</option>
+                      <option value="2000" selected>2000 متر</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">العمر <span class="font-en text-slate-500">(years)</span></label>
+                    <input type="number" id="rowTestAge" placeholder="30" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg focus:gold-border focus:outline-none transition" />
+                  </div>
+                  <div>
+                    <label class="text-xs text-slate-400 mb-1 block">الزمن <span class="font-en text-slate-500">(mm:ss)</span></label>
+                    <input type="text" id="rowTestTime" placeholder="8:00" maxlength="5" class="w-full bg-slate-800/50 border border-slate-700 rounded-xl px-4 py-3 font-mono text-lg text-center tracking-widest focus:gold-border focus:outline-none transition" />
+                  </div>
+                </div>
+                <div id="rowTestResult" class="mt-5 hidden result-reveal"></div>
+              </div>
+              <div class="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-2xl p-5 overflow-hidden">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="font-semibold flex items-center gap-2">جدول التقييم — <span class="font-en" id="rowTestTableTitle">2000m</span> · <span class="font-en">Men</span></h3>
+                  <span class="text-[10px] text-slate-500 font-mono">TIME IN MIN:SEC (lighter is better)</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="rowingTestTable" class="w-full text-xs md:text-sm">
+                    <thead>
+                      <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                        <th class="px-2 py-2 text-right font-medium">العمر / مستوى</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#34d399">Elite</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#22d3ee">Excellent</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fbbf24">Good</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb923c">Average</th>
+                        <th class="px-2 py-2 text-right font-medium" style="color:#fb7185">Below</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- INBODY -->
+          <div id="subpanel-inbody" class="subpanel hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+              <div class="lg:col-span-1 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                <h3 class="font-semibold mb-4 flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(245,166,35,0.1); color:#f5a623; border:1px solid rgba(245,166,35,0.3)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M20 7h-9m9 5h-9m9 5h-9M5 7h0M5 12h0M5 17h0"/></svg>
+                  </div>
+                  <span class="font-en">InBody</span> Report
+                </h3>
+                <p class="text-xs text-slate-400 leading-6 mb-4">أدخل نتائج تحليل <span class="font-en">InBody</span> لتتبّع تكوين جسمك مع الوقت.</p>
+                <div class="space-y-3">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">التاريخ</label>
+                      <input type="date" id="ibDate" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">الطول <span class="font-en text-slate-500">(cm)</span></label>
+                      <input type="number" id="ibHeight" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">الوزن <span class="font-en text-slate-500">(kg)</span></label>
+                      <input type="number" id="ibWeight" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">الكتلة العضلية <span class="font-en text-slate-500">SMM</span></label>
+                      <input type="number" id="ibSMM" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">كتلة الدهون <span class="font-en text-slate-500">(kg)</span></label>
+                      <input type="number" id="ibFatMass" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">نسبة الدهون <span class="font-en text-slate-500">(PBF %)</span></label>
+                      <input type="number" id="ibPBF" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block"><span class="font-en">BMI</span></label>
+                      <input type="number" id="ibBMI" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block"><span class="font-en">WHR</span></label>
+                      <input type="number" id="ibWHR" step="0.01" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">دهون حشوية <span class="font-en text-slate-500">VFL</span></label>
+                      <input type="number" id="ibVFL" step="1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">معدّل الأيض <span class="font-en text-slate-500">BMR</span></label>
+                      <input type="number" id="ibBMR" step="1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">ماء الجسم <span class="font-en text-slate-500">(L)</span></label>
+                      <input type="number" id="ibTBW" step="0.1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                    <div>
+                      <label class="text-[10px] text-slate-400 mb-1 block">نقاط <span class="font-en text-slate-500">InBody Score</span></label>
+                      <input type="number" id="ibScore" step="1" class="w-full bg-slate-800/50 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:gold-border focus:outline-none transition" />
+                    </div>
+                  </div>
+                  <button id="ibSave" class="w-full mt-4 px-4 py-3 rounded-xl font-semibold transition" style="background:linear-gradient(135deg,#f5a623,#ea7d0c); color:#0f172a">
+                    حفظ القياس
+                  </button>
+                </div>
+              </div>
+              <div class="lg:col-span-2 space-y-5">
+                <div id="ibReport" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+                  <div class="text-center py-12 text-slate-500">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-12 h-12 mx-auto mb-3 opacity-30"><path d="M9 17V7a4 4 0 014-4h2a4 4 0 014 4v10M5 11h14M9 21h6"/></svg>
+                    <p class="text-sm">لا توجد قياسات بعد</p>
+                    <p class="text-xs mt-1">أدخل بياناتك في النموذج جانباً لإنشاء التقرير</p>
+                  </div>
+                </div>
+                <div id="ibHistory" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 hidden">
+                  <div class="flex items-center justify-between mb-4">
+                    <h4 class="font-semibold flex items-center gap-2">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-amber-400"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="10"/></svg>
+                      سجلّ القياسات
+                    </h4>
+                    <button id="ibClearHistory" class="text-xs text-slate-500 hover:text-rose-400 transition">مسح السجلّ</button>
+                  </div>
+                  <div id="ibHistoryList" class="space-y-2"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile sidebar overlay -->
+<div id="overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm shadow-2xl opacity-0 translate-y-4 transition pointer-events-none z-50"></div>
+
+<script>
+/* ============================================================
+   FIREBASE CONFIG — تم دمج مفاتيح مشروعك هنا
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDQbEuGYbdsDDD4Yv-3PWf2wbFrzFTETPQ",
+  authDomain: "my-plan-48a04.firebaseapp.com",
+  projectId: "my-plan-48a04",
+  storageBucket: "my-plan-48a04.firebasestorage.app",
+  messagingSenderId: "763159083323",
+  appId: "1:763159083323:web:8be51fcad78cf575ba9f1e"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let userDocData = null;
+let isSaving = false;
+let saveTimeout = null;
+
+/* ============================================================
+   AUTHENTICATION & APP STATE MANAGEMENT
+   ============================================================ */
+function showLogin() {
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('signupScreen').classList.add('hidden');
+  document.getElementById('pendingScreen').classList.add('hidden');
+  document.getElementById('appContainer').classList.add('hidden');
+}
+function showSignup() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('signupScreen').classList.remove('hidden');
+  document.getElementById('pendingScreen').classList.add('hidden');
+  document.getElementById('appContainer').classList.add('hidden');
+}
+function showPending() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('signupScreen').classList.add('hidden');
+  document.getElementById('pendingScreen').classList.remove('hidden');
+  document.getElementById('appContainer').classList.add('hidden');
+}
+function showApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('signupScreen').classList.add('hidden');
+  document.getElementById('pendingScreen').classList.add('hidden');
+  document.getElementById('appContainer').classList.remove('hidden');
+}
+
+function setLoginError(msg) {
+  const el = document.getElementById('loginError');
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="auth-error">${msg}</div>`;
+}
+function setSignupError(msg) {
+  const el = document.getElementById('signupError');
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="auth-error">${msg}</div>`;
+}
+function setSignupSuccess(msg) {
+  const el = document.getElementById('signupSuccess');
+  if (!msg) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="auth-success">${msg}</div>`;
+}
+
+// Login
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const btn = document.getElementById('loginBtn');
+  if (!email || !password) { setLoginError('الرجاء إدخال البريد الإلكتروني وكلمة المرور'); return; }
+  setLoginError('');
+  btn.disabled = true; btn.textContent = 'جاري تسجيل الدخول...';
+  try {
+    await auth.signInWithEmailAndPassword(email, password);
+  } catch (err) {
+    let msg = err.message;
+    if (err.code === 'auth/user-not-found') msg = 'لا يوجد حساب مرتبط بهذا البريد';
+    else if (err.code === 'auth/wrong-password') msg = 'كلمة المرور غير صحيحة';
+    else if (err.code === 'auth/invalid-email') msg = 'بريد إلكتروني غير صالح';
+    else if (err.code === 'auth/too-many-requests') msg = 'محاولات كثيرة، حاول لاحقاً';
+    setLoginError(msg);
+    btn.disabled = false; btn.textContent = 'تسجيل الدخول';
+  }
+}
+
+// Sign Up
+async function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const password = document.getElementById('signupPassword').value;
+  const btn = document.getElementById('signupBtn');
+  if (!name) { setSignupError('الرجاء إدخال الاسم'); return; }
+  if (!email) { setSignupError('الرجاء إدخال البريد الإلكتروني'); return; }
+  if (password.length < 6) { setSignupError('كلمة المرور يجب أن تكون 6 أحرف على الأقل'); return; }
+  setSignupError(''); setSignupSuccess('');
+  btn.disabled = true; btn.textContent = 'جاري إنشاء الحساب...';
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, password);
+    await db.collection('users').doc(cred.user.uid).set({
+      name: name,
+      email: email,
+      status: 'pending', // غير فعال حتى موافقة الأدمن
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      data: {} // بيانات التطبيق الفارغة
+    });
+    setSignupSuccess('تم إنشاء الحساب بنجاح! بانتظار موافقة المدير...');
+    setTimeout(() => {
+      showPending();
+      btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+    }, 1500);
+  } catch (err) {
+    let msg = err.message;
+    if (err.code === 'auth/email-already-in-use') msg = 'هذا البريد مستخدم بالفعل';
+    else if (err.code === 'auth/invalid-email') msg = 'بريد إلكتروني غير صالح';
+    else if (err.code === 'auth/weak-password') msg = 'كلمة المرور ضعيفة جداً';
+    setSignupError(msg);
+    btn.disabled = false; btn.textContent = 'إنشاء الحساب';
+  }
+}
+
+// Logout
+async function doLogout() {
+  await auth.signOut();
+  currentUser = null;
+  userDocData = null;
+  resetLocalState();
+  showLogin();
+}
+
+// Auth state listener
+auth.onAuthStateChanged(async (user) => {
+  if (!user) {
+    showLogin();
+    return;
+  }
+  currentUser = user;
+  // Fetch user doc to check status
+  const doc = await db.collection('users').doc(user.uid).get();
+  if (!doc.exists) {
+    // If no doc (e.g., signed in via other means), create one
+    await db.collection('users').doc(user.uid).set({
+      name: user.displayName || user.email.split('@')[0],
+      email: user.email,
+      status: 'pending',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      data: {}
+    });
+    showPending();
+    return;
+  }
+  userDocData = doc.data();
+  if (userDocData.status !== 'active') {
+    showPending();
+    return;
+  }
+  // Active user — load app
+  loadUserProfile();
+  await loadUserDataFromFirestore();
+  showApp();
+  initApp();
+});
+
+function loadUserProfile() {
+  const name = userDocData?.name || currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Member';
+  const email = currentUser?.email || '';
+  document.getElementById('userName').textContent = name;
+  document.getElementById('userEmail').textContent = email;
+  document.getElementById('userAvatar').textContent = name.slice(0,2).toUpperCase();
+  document.getElementById('dashboardName').textContent = name;
+}
+
+/* ============================================================
+   FIRESTORE DATA SYNC
+   ============================================================ */
+const defaultState = {
+  currentTab: 'rm-calc',
+  unit: 'kg',
+  rmData: {},
+  selectedExercises: [],
+  tenRMData: {},
+  gymDaysPerWeek: 3,
+  run: { testType: '30min', distance: '', time: '', daysPerWeek: 3, age: '', restHR: '' },
+  row: { dist: '2000', time: '', daysPerWeek: 3, damper: 4, playerType: 'endurance' },
+  tests: {
+    activeSubtab: 'cooper',
+    cooperAge: '', cooperDistance: '',
+    pushupsAge: '', pushupsReps: '',
+    squatsAge: '', squatsReps: '',
+    rowTestDist: '2000', rowTestAge: '', rowTestTime: '',
+  },
+  inbody: { current: {}, history: [] },
+};
+
+let state = JSON.parse(JSON.stringify(defaultState));
+
+function resetLocalState() {
+  state = JSON.parse(JSON.stringify(defaultState));
+}
+
+async function loadUserDataFromFirestore() {
+  if (!currentUser) return;
+  try {
+    const doc = await db.collection('users').doc(currentUser.uid).get();
+    if (doc.exists) {
+      const saved = doc.data().data || {};
+      // Deep merge
+      state = deepMerge(JSON.parse(JSON.stringify(defaultState)), saved);
+    }
+  } catch (e) {
+    console.error('Error loading data', e);
+    showToast('تعذر تحميل البيانات من السحابة');
+  }
+}
+
+function deepMerge(target, source) {
+  for (const key in source) {
+    if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
+      if (!target[key] || typeof target[key] !== 'object') target[key] = {};
+      deepMerge(target[key], source[key]);
+    } else {
+      target[key] = source[key];
+    }
+  }
+  return target;
+}
+
+function queueSaveToFirestore() {
+  if (!currentUser || isSaving) return;
+  if (saveTimeout) clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async () => {
+    isSaving = true;
+    try {
+      await db.collection('users').doc(currentUser.uid).update({ data: state });
+    } catch (e) {
+      console.error('Save error', e);
+      // If update fails because doc doesn't exist, try set with merge
+      try {
+        await db.collection('users').doc(currentUser.uid).set({ data: state }, { merge: true });
+      } catch (e2) {
+        console.error('Set error', e2);
+      }
+    }
+    isSaving = false;
+  }, 800); // debounce 800ms
+}
+
+function saveState() {
+  queueSaveToFirestore();
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+const KG_TO_LB = 2.20462;
+const round = (n, d=1) => Math.round(n * Math.pow(10,d)) / Math.pow(10,d);
+const roundToEven = (n) => {
+  const r = Math.round(n);
+  return r % 2 === 0 ? r : r + (n >= r ? 1 : -1);
+};
+function epley1RM(weight, reps) {
+  if (!weight || !reps || reps < 1) return 0;
+  return weight * (1 + reps / 30);
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('opacity-0','translate-y-4');
+  setTimeout(() => t.classList.add('opacity-0','translate-y-4'), 1800);
+}
+function parseMMSS(str) {
+  if (!str) return 0;
+  const m = str.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (!m) return 0;
+  return parseInt(m[1]) * 60 + parseInt(m[2]);
+}
+function formatSeconds(totalSec) {
+  if (!isFinite(totalSec) || totalSec <= 0) return '—';
+  const m = Math.floor(totalSec / 60);
+  const s = Math.round(totalSec - m*60);
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+function paceFromMinPerKm(min) {
+  const m = Math.floor(min);
+  const s = Math.round((min - m) * 60);
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+function adjustSplit(baseSec, deltaSec) {
+  return baseSec + deltaSec;
+}
+
+/* ============================================================
+   TAB SWITCHING
+   ============================================================ */
+const TAB_THEME = {
+  'rm-calc':       { color:'emerald', glow:'glow-emerald' },
+  'dictionary':    { color:'cyan',    glow:'glow-cyan' },
+  'gym-program':   { color:'amber',   glow:'glow-amber' },
+  'run-program':   { color:'rose',    glow:'glow-rose' },
+  'row-program':   { color:'indigo',  glow:'glow-indigo' },
+  'fitness-tests': { color:'gold',    glow:'glow-gold' },
+};
+
+function switchTab(tabId) {
+  state.currentTab = tabId;
+  saveState();
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  const target = document.getElementById('panel-' + tabId);
+  if (target) {
+    target.classList.remove('hidden');
+    target.style.animation = 'none';
+    target.offsetHeight;
+    target.style.animation = '';
+  }
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const isActive = btn.dataset.tab === tabId;
+    btn.classList.toggle('nav-active', isActive);
+    const theme = TAB_THEME[btn.dataset.tab];
+    const navBar = btn.querySelector('.nav-bar');
+    const iconBg = btn.querySelector('.nav-icon-bg');
+    if (isActive && theme) {
+      navBar.style.background = {
+        emerald:'linear-gradient(180deg,#10b981,#059669)',
+        cyan:   'linear-gradient(180deg,#22d3ee,#0891b2)',
+        amber:  'linear-gradient(180deg,#f59e0b,#d97706)',
+        rose:   'linear-gradient(180deg,#f43f5e,#be123c)',
+        indigo: 'linear-gradient(180deg,#6366f1,#4338ca)',
+        gold:   'linear-gradient(180deg,#f5a623,#ea7d0c)',
+      }[theme.color];
+      iconBg.style.background = navBar.style.background;
+      iconBg.style.color = '#fff';
+      btn.style.background = `linear-gradient(90deg, var(--tw-gradient-from, transparent), transparent)`;
+      btn.style.borderColor = {
+        emerald:'rgba(16,185,129,0.4)',
+        cyan:'rgba(34,211,238,0.4)',
+        amber:'rgba(245,158,11,0.4)',
+        rose:'rgba(244,63,94,0.4)',
+        indigo:'rgba(99,102,241,0.4)',
+        gold:'rgba(245,166,35,0.4)',
+      }[theme.color];
+    } else {
+      navBar.style.background = '#334155';
+      iconBg.style.background = '#1e293b';
+      iconBg.style.color = '#94a3b8';
+      btn.style.background = '';
+      btn.style.borderColor = 'transparent';
+    }
+  });
+  if (window.innerWidth < 1024) {
+    document.getElementById('sidebar').classList.add('translate-x-full');
+    document.getElementById('overlay').classList.add('hidden');
+  }
+}
+
+/* ============================================================
+   TAB 1: 1RM CALCULATOR
+   ============================================================ */
+const RM_EXERCISES = ['Squat', 'Front Squat', 'Shoulder Press', 'Deadlift', 'Snatch', 'Clean', 'Jerk'];
+const EXERCISE_ICONS = {
+  'Squat':          'M12 2v8m-4 4h8m-8 6h8M8 14a4 4 0 008 0',
+  'Front Squat':    'M12 2v8m-4 4h8m-8 6h8',
+  'Shoulder Press': 'M12 2v20M2 8h20M2 16h20',
+  'Deadlift':       'M2 12h20M2 6h20M2 18h20',
+  'Snatch':         'M12 2l4 8h-8l4-8zM4 22h16',
+  'Clean':          'M2 8h20M12 8v14',
+  'Jerk':           'M12 2v20M2 12h20M5 5l14 14M5 19l14-14',
+};
+
+function renderRMCards() {
+  const grid = document.getElementById('rmCardsGrid');
+  grid.innerHTML = RM_EXERCISES.map(ex => {
+    const data = state.rmData[ex] || { weight:'', reps:'' };
+    return `
+      <div class="lift bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-emerald-600/5 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-5 h-5">
+              <path d="${EXERCISE_ICONS[ex] || 'M12 2L2 22h20L12 2z'}"/>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-en font-bold text-lg leading-tight">${ex}</h3>
+            <p class="text-[10px] text-slate-500 font-mono uppercase tracking-widest">1 Rep Max</p>
+          </div>
+          <div class="text-left">
+            <div class="text-[10px] text-slate-500 font-mono uppercase">EST.</div>
+            <div class="font-en font-bold text-lg text-emerald-400" data-rm-display="${ex}">—</div>
+          </div>
+        </div>
+        <div class="p-5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] text-slate-400 mb-1 block">الوزن المرفوع</label>
+              <div class="relative">
+                <input type="number" min="0" step="0.5" value="${data.weight}" data-rm-weight="${ex}"
+                  class="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-3 py-2.5 font-mono text-base focus:border-emerald-500/50 focus:outline-none transition" />
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500 unit-label">${state.unit.toUpperCase()}</span>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-400 mb-1 block">عدد التكرارات</label>
+              <div class="relative">
+                <input type="number" min="1" max="15" value="${data.reps}" data-rm-reps="${ex}"
+                  class="w-full bg-slate-800/50 border border-slate-700 rounded-xl pl-12 pr-3 py-2.5 font-mono text-base focus:border-emerald-500/50 focus:outline-none transition" />
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-slate-500">REPS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 pb-5">
+          <details class="rounded-xl bg-slate-950/50 border border-slate-800 group" data-rm-details="${ex}">
+            <summary class="cursor-pointer px-4 py-2.5 text-xs font-medium text-slate-300 flex items-center justify-between list-none">
+              <span class="flex items-center gap-2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><polyline points="6 9 12 15 18 9"/></svg>
+                جدول الشدة <span class="font-en text-slate-500">(50% – 100%)</span>
+              </span>
+              <span class="font-mono text-[10px] text-emerald-400">11 STEPS</span>
+            </summary>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs" data-rm-table="${ex}">
+                <thead>
+                  <tr class="border-t border-slate-800 text-slate-500 font-mono">
+                    <th class="px-3 py-2 text-right font-medium">%</th>
+                    <th class="px-3 py-2 text-right font-medium">KG</th>
+                    <th class="px-3 py-2 text-right font-medium">LB</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  RM_EXERCISES.forEach(ex => {
+    const wInput = grid.querySelector(`[data-rm-weight="${ex}"]`);
+    const rInput = grid.querySelector(`[data-rm-reps="${ex}"]`);
+    [wInput, rInput].forEach(inp => inp.addEventListener('input', () => {
+      const w = parseFloat(wInput.value) || 0;
+      const r = parseInt(rInput.value) || 0;
+      state.rmData[ex] = { weight: wInput.value, reps: rInput.value };
+      saveState();
+      updateRMDisplay(ex, w, r);
+    }));
+    const w = parseFloat(wInput.value) || 0;
+    const r = parseInt(rInput.value) || 0;
+    if (w && r) updateRMDisplay(ex, w, r);
+  });
+}
+
+function updateRMDisplay(ex, weightInput, reps) {
+  const oneRM = epley1RM(weightInput, reps);
+  const display = document.querySelector(`[data-rm-display="${ex}"]`);
+  if (oneRM > 0) {
+    display.textContent = `${roundToEven(oneRM)} ${state.unit.toUpperCase()}`;
+  } else {
+    display.textContent = '—';
+  }
+  const tbody = document.querySelector(`[data-rm-table="${ex}"] tbody`);
+  if (!oneRM) { tbody.innerHTML = `<tr><td colspan="3" class="px-3 py-4 text-center text-slate-600 text-xs">أدخل الوزن والتكرارات لعرض الجدول</td></tr>`; return; }
+  const oneRM_KG = state.unit === 'kg' ? oneRM : oneRM / KG_TO_LB;
+  let html = '';
+  for (let pct = 100; pct >= 50; pct -= 5) {
+    const kgRaw = oneRM_KG * pct / 100;
+    const kg = roundToEven(kgRaw);
+    const lb = roundToEven(kgRaw * KG_TO_LB);
+    const isPeak = pct >= 90;
+    const isMax = pct === 100;
+    html += `
+      <tr class="border-t border-slate-800/60 ${isMax ? 'bg-emerald-500/5' : ''}">
+        <td class="px-3 py-2 font-mono ${isPeak ? 'text-emerald-300 font-bold' : 'text-slate-300'}">${pct}%</td>
+        <td class="px-3 py-2 font-mono ${isPeak ? 'text-emerald-200' : 'text-slate-200'}">${kg}</td>
+        <td class="px-3 py-2 font-mono ${isPeak ? 'text-emerald-200' : 'text-slate-400'}">${lb}</td>
+      </tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function refreshAllRMDisplays() {
+  RM_EXERCISES.forEach(ex => {
+    const data = state.rmData[ex];
+    if (data && data.weight && data.reps) {
+      updateRMDisplay(ex, parseFloat(data.weight) || 0, parseInt(data.reps) || 0);
+    } else {
+      const display = document.querySelector(`[data-rm-display="${ex}"]`);
+      if (display) display.textContent = '—';
+      const tbody = document.querySelector(`[data-rm-table="${ex}"] tbody`);
+      if (tbody) tbody.innerHTML = `<tr><td colspan="3" class="px-3 py-4 text-center text-slate-600 text-xs">أدخل الوزن والتكرارات لعرض الجدول</td></tr>`;
+    }
+  });
+}
+
+function setUnit(newUnit) {
+  if (state.unit === newUnit) return;
+  const prev = state.unit;
+  state.unit = newUnit;
+  saveState();
+  document.querySelectorAll('[data-rm-weight]').forEach(inp => {
+    const v = parseFloat(inp.value);
+    if (!isNaN(v) && v > 0) {
+      const ex = inp.dataset.rmWeight;
+      let newV;
+      if (prev === 'kg' && newUnit === 'lb') newV = v * KG_TO_LB;
+      else if (prev === 'lb' && newUnit === 'kg') newV = v / KG_TO_LB;
+      else newV = v;
+      inp.value = round(newV, 1);
+      state.rmData[ex] = { weight: inp.value, reps: state.rmData[ex]?.reps || '' };
+    }
+  });
+  saveState();
+  document.querySelectorAll('.unit-label').forEach(l => l.textContent = newUnit.toUpperCase());
+  const toggle = document.getElementById('unitToggle');
+  toggle.dataset.on = newUnit;
+  const kgL = document.getElementById('unitKgLabel');
+  const lbL = document.getElementById('unitLbLabel');
+  if (newUnit === 'kg') {
+    kgL.className = 'font-mono text-sm font-semibold px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-300 transition';
+    lbL.className = 'font-mono text-sm font-semibold px-3 py-1.5 rounded-xl text-slate-500 transition';
+  } else {
+    lbL.className = 'font-mono text-sm font-semibold px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-300 transition';
+    kgL.className = 'font-mono text-sm font-semibold px-3 py-1.5 rounded-xl text-slate-500 transition';
+  }
+  refreshAllRMDisplays();
+}
+
+/* ============================================================
+   TAB 2: EXERCISE DICTIONARY
+   ============================================================ */
+const DICTIONARY = [
+  {
+    id:'chest', name:'Chest', nameAr:'الصدر', color:'rose',
+    iconPath:'M12 2C7 2 3 6 3 11c0 4 3 7 9 7s9-3 9-7c0-5-4-9-9-9z',
+    groups: {
+      'Barbell':   ['Flat Bench Press', 'Incline Bench Press', 'Decline Bench Press'],
+      'Dumbbells': ['Flat Dumbbell Press', 'Incline Dumbbell Press', 'Dumbbell Flyes'],
+      'Cables':    ['High-to-Low Cable Flyes', 'Low-to-High Cable Flyes', 'Single-Arm Cable Press'],
+      'Machines':  ['Chest Press Machine', 'Pec Deck Machine', 'Hammer Strength Press'],
+    }
+  },
+  {
+    id:'back', name:'Back', nameAr:'الظهر', color:'emerald',
+    iconPath:'M12 2v20M5 5l14 14M19 5L5 19',
+    groups: {
+      'Barbell':   ['Deadlift', 'Bent-Over Barbell Row', 'T-Bar Row', 'Barbell Shrugs'],
+      'Dumbbells': ['Single-Arm Dumbbell Row', 'Chest-Supported Row', 'Renegade Row'],
+      'Cables':    ['Lat Pulldown', 'Seated Cable Row', 'Straight-Arm Pulldown', 'Face Pulls'],
+      'Machines':  ['Assisted Pull-Up Machine', 'Hammer High Row', 'Hyper-extensions'],
+    }
+  },
+  {
+    id:'legs', name:'Legs', nameAr:'الأرجل', color:'amber',
+    iconPath:'M9 2v8l-2 12h4l1-8h0l1 8h4l-2-12V2',
+    groups: {
+      'Barbell':   ['Back Squat', 'Front Squat', 'Romanian Deadlift (RDL)', 'Barbell Lunges', 'Hip Thrusts'],
+      'Dumbbells': ['Goblet Squat', 'Bulgarian Split Squat', 'Step-Ups', 'Sumo Squat'],
+      'Cables':    ['Cable Pull-Through', 'Cable Kickbacks'],
+      'Machines':  ['Leg Press', 'Hack Squat', 'Leg Extension', 'Leg Curl', 'Calf Raise'],
+    }
+  },
+  {
+    id:'shoulders', name:'Shoulders', nameAr:'الأكتاف', color:'cyan',
+    iconPath:'M3 12c2-3 6-3 9-3s7 0 9 3M3 12v6h18v-6',
+    groups: {
+      'Barbell':   ['Overhead Press', 'Upright Row', 'Push Press'],
+      'Dumbbells': ['Dumbbell Shoulder Press', 'Lateral Raise', 'Front Raise', 'Rear Delt Raise', 'Arnold Press'],
+      'Cables':    ['Cable Lateral Raise', 'Cable Front Raise', 'Cable Face Pulls'],
+      'Machines':  ['Machine Shoulder Press', 'Reverse Pec Deck'],
+    }
+  },
+  {
+    id:'arms', name:'Arms', nameAr:'الذراعين', color:'indigo',
+    iconPath:'M6 4l4 8-4 8M18 4l-4 8 4 8M10 12h4',
+    groups: {
+      'Biceps':  ['Barbell Curl', 'EZ-Bar Curl', 'Dumbbell Alternate Curl', 'Hammer Curl', 'Incline Dumbbell Curl', 'Cable Curl', 'Machine Curl'],
+      'Triceps': ['Close-Grip Bench Press', 'Skull Crushers', 'Dumbbell Overhead Extension', 'Dumbbell Kickbacks', 'Cable Rope Pushdown', 'Bar Pushdown', 'Dip Machine'],
+    }
+  },
+  {
+    id:'core', name:'Core', nameAr:'العضلات المركزية', color:'fuchsia',
+    iconPath:'M12 4v16M4 8h16M4 16h16M4 4l16 16M20 4L4 20',
+    groups: {
+      'Core': ['Weighted Crunches', 'Russian Twists', 'Hanging Leg Raises', 'Cable Crunches', 'Woodchoppers', 'Machine Crunches'],
+    }
+  },
+];
+
+function renderCategoryFilters() {
+  const c = document.getElementById('categoryFilters');
+  c.innerHTML = `
+    <button data-filter="all" class="filter-btn px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-sm font-medium transition">
+      الكل
+    </button>
+  ` + DICTIONARY.map(cat => `
+    <button data-filter="${cat.id}" class="filter-btn px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-sm transition">
+      <span>${cat.nameAr}</span>
+      <span class="font-en text-slate-500 mr-1">·</span>
+      <span class="font-en text-xs text-slate-500">${cat.name}</span>
+    </button>
+  `).join('');
+  c.querySelectorAll('.filter-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      c.querySelectorAll('.filter-btn').forEach(x => {
+        x.className = 'filter-btn px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-sm transition';
+      });
+      b.className = 'filter-btn px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-sm font-medium transition';
+      const f = b.dataset.filter;
+      document.querySelectorAll('[data-cat-block]').forEach(blk => {
+        blk.style.display = (f === 'all' || blk.dataset.catBlock === f) ? '' : 'none';
+      });
+    });
+  });
+}
+
+function renderDictionary() {
+  const grid = document.getElementById('dictionaryGrid');
+  const colorMap = {
+    rose:    { bg:'from-rose-500/20 to-rose-600/5',     border:'border-rose-500/20',     text:'text-rose-400' },
+    emerald: { bg:'from-emerald-500/20 to-emerald-600/5', border:'border-emerald-500/20', text:'text-emerald-400' },
+    amber:   { bg:'from-amber-500/20 to-amber-600/5',   border:'border-amber-500/20',   text:'text-amber-400' },
+    cyan:    { bg:'from-cyan-500/20 to-cyan-600/5',     border:'border-cyan-500/20',     text:'text-cyan-400' },
+    indigo:  { bg:'from-indigo-500/20 to-indigo-600/5', border:'border-indigo-500/20', text:'text-indigo-400' },
+    fuchsia: { bg:'from-fuchsia-500/20 to-fuchsia-600/5', border:'border-fuchsia-500/20', text:'text-fuchsia-400' },
+  };
+
+  grid.innerHTML = DICTIONARY.map(cat => {
+    const c = colorMap[cat.color];
+    return `
+      <div data-cat-block="${cat.id}" class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br ${c.bg} border ${c.border} flex items-center justify-center ${c.text}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-5 h-5"><path d="${cat.iconPath}"/></svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold text-lg">${cat.nameAr} <span class="text-slate-500 font-en text-sm font-normal">· ${cat.name}</span></h3>
+            <p class="text-[10px] text-slate-500 font-mono uppercase tracking-widest">${Object.values(cat.groups).flat().length} EXERCISES</p>
+          </div>
+        </div>
+        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+          ${Object.entries(cat.groups).map(([groupName, exercises]) => `
+            <div>
+              <div class="flex items-center gap-2 mb-2">
+                <span class="font-en text-xs font-semibold ${c.text}">${groupName}</span>
+                <span class="flex-1 h-px bg-slate-800"></span>
+                <span class="font-mono text-[10px] text-slate-500">${exercises.length}</span>
+              </div>
+              <div class="space-y-1.5">
+                ${exercises.map(ex => `
+                  <button data-ex="${ex}" class="ex-                  <button data-ex="${ex}" class="ex-card group w-full text-right flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800/40 border border-slate-800 hover:bg-slate-800 hover:border-slate-700 transition">
+                    <span class="ex-check w-5 h-5 rounded-md bg-cyan-500 flex items-center justify-center text-white shrink-0 opacity-0 scale-50 transition" >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" class="w-3 h-3"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span class="font-en text-sm flex-1">${ex}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.ex-card').forEach(btn => {
+    const ex = btn.dataset.ex;
+    if (state.selectedExercises.includes(ex)) btn.classList.add('ex-selected');
+    btn.addEventListener('click', () => {
+      if (state.selectedExercises.includes(ex)) {
+        state.selectedExercises = state.selectedExercises.filter(x => x !== ex);
+        btn.classList.remove('ex-selected');
+      } else {
+        state.selectedExercises.push(ex);
+        btn.classList.add('ex-selected');
+      }
+      saveState();
+      updateSelectedCount();
+      render10RMInputs();
+      renderGymProgram();
+    });
+  });
+}
+
+function updateSelectedCount() {
+  document.getElementById('selectedCount').textContent = state.selectedExercises.length;
+}
+
+/* ============================================================
+   TAB 3: GYM STRENGTH PROGRAM
+   ============================================================ */
+function render10RMInputs() {
+  const wrap = document.getElementById('tenRMInputs');
+  if (state.selectedExercises.length === 0) {
+    wrap.innerHTML = `
+      <div class="col-span-full text-center text-slate-500 text-sm py-8">
+        <p>لم يتم اختيار تمارين بعد.</p>
+        <p class="text-xs mt-1">انتقل إلى <span class="font-en text-cyan-400">Exercise Dictionary</span> لاختيار تمارينك.</p>
+      </div>`;
+    return;
+  }
+  wrap.innerHTML = state.selectedExercises.map(ex => {
+    const v = state.tenRMData[ex] || '';
+    return `
+      <div class="bg-slate-800/40 border border-slate-700/60 rounded-xl p-3 flex items-center gap-3">
+        <div class="flex-1 min-w-0">
+          <p class="font-en text-sm font-medium truncate">${ex}</p>
+          <p class="text-[10px] text-slate-500 font-mono">10RM (KG)</p>
+        </div>
+        <input type="number" min="0" step="0.5" value="${v}" data-ten-rm="${ex}"
+          class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-sm text-center focus:border-amber-500/50 focus:outline-none transition" />
+      </div>
+    `;
+  }).join('');
+
+  wrap.querySelectorAll('[data-ten-rm]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const ex = inp.dataset.tenRm;
+      const v = parseFloat(inp.value);
+      if (v > 0) state.tenRMData[ex] = v;
+      else delete state.tenRMData[ex];
+      saveState();
+      renderGymProgram();
+    });
+  });
+}
+
+const WEEK_PROFILES = [
+  { week:1, type:'base',   intensity:[70,75], reps:'12–15', sets:4, rest:'60–90 ث',  label:'أساس',    cycle:1 },
+  { week:2, type:'progress', intensity:[75,85], reps:'8–10',  sets:4, rest:'90–120 ث', label:'تطور',    cycle:1 },
+  { week:3, type:'peak',   intensity:[85,95], reps:'5–6',   sets:5, rest:'3–5 د',     label:'ذروة',    cycle:1 },
+  { week:4, type:'deload', intensity:[50,60], reps:'10–12', sets:2, rest:'60–90 ث',   label:'استشفاء', cycle:1 },
+  { week:5, type:'base',     intensity:[70,75], reps:'12–15', sets:4, rest:'60–90 ث',  label:'أساس',    cycle:2 },
+  { week:6, type:'progress', intensity:[75,85], reps:'8–10',  sets:4, rest:'90–120 ث', label:'تطور',    cycle:2 },
+  { week:7, type:'peak',     intensity:[85,95], reps:'5–6',   sets:5, rest:'3–5 د',    label:'ذروة',    cycle:2 },
+  { week:8, type:'deload',   intensity:[50,60], reps:'10–12', sets:2, rest:'60–90 ث',  label:'استشفاء', cycle:2 },
+  { week:9,  type:'base',     intensity:[70,75], reps:'12–15', sets:4, rest:'60–90 ث',  label:'أساس',    cycle:3 },
+  { week:10, type:'progress', intensity:[75,85], reps:'8–10',  sets:4, rest:'90–120 ث', label:'تطور',    cycle:3 },
+  { week:11, type:'peak',     intensity:[85,95], reps:'5–6',   sets:5, rest:'3–5 د',    label:'ذروة',    cycle:3 },
+  { week:12, type:'deload',   intensity:[50,60], reps:'10–12', sets:2, rest:'60–90 ث',  label:'استشفاء', cycle:3 },
+];
+
+function distributeExercises(exercises, days) {
+  const buckets = Array.from({length: days}, () => []);
+  exercises.forEach((ex, i) => buckets[i % days].push(ex));
+  return buckets;
+}
+
+function renderGymProgram() {
+  const out = document.getElementById('gymProgramOutput');
+  const exercises = state.selectedExercises.filter(ex => state.tenRMData[ex] > 0);
+
+  if (state.selectedExercises.length === 0) {
+    out.innerHTML = `<div class="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500"><p class="mb-2">لم يتم اختيار تمارين بعد.</p><p class="text-xs">انتقل إلى قاموس التمارين لاختيار تمارينك.</p></div>`;
+    return;
+  }
+  if (exercises.length === 0) {
+    out.innerHTML = `<div class="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500"><p class="mb-2">أدخل أوزان <span class="font-en text-amber-400">10RM</span> للتمارين المختارة لتوليد البرنامج.</p></div>`;
+    return;
+  }
+
+  const days = state.gymDaysPerWeek;
+  const distribution = distributeExercises(exercises, days);
+  const cycleColors = {
+    base:    { bg:'bg-emerald-500/10', text:'text-emerald-300', border:'border-emerald-500/30', label:'BASE' },
+    progress:{ bg:'bg-amber-500/10',   text:'text-amber-300',   border:'border-amber-500/30',  label:'BUILD' },
+    peak:    { bg:'bg-rose-500/10',    text:'text-rose-300',    border:'border-rose-500/30',   label:'PEAK' },
+    deload:  { bg:'bg-slate-500/10',   text:'text-slate-400',   border:'border-slate-500/30',  label:'DELOAD' },
+  };
+
+  let html = '';
+  for (let cycle = 1; cycle <= 3; cycle++) {
+    html += `
+      <div class="flex items-center gap-3 mt-2 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-mono font-bold">${cycle}</div>
+        <div>
+          <h3 class="text-xl font-bold">الدورة <span class="font-en text-amber-400">Cycle ${cycle}</span></h3>
+          <p class="text-xs text-slate-500">الأسابيع ${(cycle-1)*4+1} إلى ${cycle*4}</p>
+        </div>
+        <div class="flex-1 h-px bg-slate-800"></div>
+      </div>
+    `;
+
+    const weeksOfCycle = WEEK_PROFILES.filter(w => w.cycle === cycle);
+    weeksOfCycle.forEach(week => {
+      const c = cycleColors[week.type];
+      const isDeload = week.type === 'deload';
+      html += `
+        <details class="lift bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden ${isDeload ? 'opacity-90' : ''}" ${week.week === 1 ? 'open' : ''}>
+          <summary class="cursor-pointer px-5 py-4 flex flex-col md:flex-row md:items-center gap-3 list-none border-b border-slate-800/0 transition" style="border-color: rgba(30,41,59,0)">
+            <div class="flex items-center gap-3 flex-1">
+              <div class="w-9 h-9 rounded-lg ${c.bg} border ${c.border} flex items-center justify-center font-mono font-bold ${c.text}">${week.week}</div>
+              <div>
+                <div class="font-semibold flex items-center gap-2">الأسبوع ${week.week} <span class="chip ${c.bg} ${c.text} border ${c.border} font-en text-[10px]">${c.label}</span></div>
+                <div class="text-xs text-slate-500 mt-0.5">${week.label}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 md:gap-4 md:w-auto w-full">
+              <div class="text-center md:text-right">
+                <div class="text-[9px] text-slate-500 font-mono uppercase">Intensity</div>
+                <div class="font-mono text-sm ${c.text}">${week.intensity[0]}–${week.intensity[1]}%</div>
+              </div>
+              <div class="text-center md:text-right">
+                <div class="text-[9px] text-slate-500 font-mono uppercase">Reps × Sets</div>
+                <div class="font-mono text-sm">${week.reps} × ${week.sets}</div>
+              </div>
+              <div class="text-center md:text-right">
+                <div class="text-[9px] text-slate-500 font-mono uppercase">Rest</div>
+                <div class="font-mono text-sm">${week.rest}</div>
+              </div>
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-slate-500 transition"><polyline points="6 9 12 15 18 9"/></svg>
+          </summary>
+
+          <div class="border-t border-slate-800">
+            ${distribution.map((dayEx, i) => `
+              <div class="border-b border-slate-800 last:border-b-0">
+                <div class="px-5 py-3 bg-slate-950/40 flex items-center gap-2">
+                  <div class="w-6 h-6 rounded-md bg-slate-800 flex items-center justify-center text-xs font-mono ${c.text}">${i+1}</div>
+                  <span class="text-sm font-medium">اليوم <span class="font-en">${i+1}</span></span>
+                  <span class="text-[10px] text-slate-500 font-mono mr-auto">${dayEx.length} EX</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-sm">
+                    <thead>
+                      <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                        <th class="px-4 py-2 text-right">Exercise</th>
+                        <th class="px-4 py-2 text-right">1RM</th>
+                        <th class="px-4 py-2 text-right">Min %</th>
+                        <th class="px-4 py-2 text-right">Max %</th>
+                        <th class="px-4 py-2 text-right">Sets × Reps</th>
+                        <th class="px-4 py-2 text-right">Rest</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${dayEx.map(ex => {
+                        const tenRM = state.tenRMData[ex];
+                        const oneRM = tenRM / 0.75;
+                        const minW = roundToEven(oneRM * week.intensity[0]/100);
+                        const maxW = roundToEven(oneRM * week.intensity[1]/100);
+                        return `
+                          <tr class="border-b border-slate-800/40 last:border-b-0 ${isDeload ? 'deload-row' : ''}">
+                            <td class="px-4 py-3 font-en font-medium">${ex}</td>
+                            <td class="px-4 py-3 font-mono text-slate-400">${roundToEven(oneRM)} <span class="text-slate-600 text-[10px]">KG</span></td>
+                            <td class="px-4 py-3 font-mono ${c.text}">${minW} <span class="text-slate-600 text-[10px]">KG</span></td>
+                            <td class="px-4 py-3 font-mono ${c.text}">${maxW} <span class="text-slate-600 text-[10px]">KG</span></td>
+                            <td class="px-4 py-3 font-mono text-slate-300">${week.sets} × ${week.reps}</td>
+                            <td class="px-4 py-3 font-mono text-slate-400 text-xs">${week.rest}</td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      `;
+    });
+  }
+  out.innerHTML = html;
+}
+
+/* ============================================================
+   TAB 4: RUN PROGRAM
+   ============================================================ */
+function initRunTestSelector() {
+  const selector = document.getElementById('runTestSelector');
+  const distInput = document.getElementById('runInput30min');
+  const timeInput = document.getElementById('runInputTime');
+
+  selector.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selector.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.run.testType = btn.dataset.test;
+      saveState();
+
+      if (state.run.testType === '30min') {
+        distInput.classList.remove('hidden');
+        timeInput.classList.add('hidden');
+      } else {
+        distInput.classList.add('hidden');
+        timeInput.classList.remove('hidden');
+        const labels = { '3k': 'الزمن لـ ٣ كم', '5k': 'الزمن لـ ٥ كم', '10k': 'الزمن لـ ١٠ كم' };
+        timeInput.querySelector('label').innerHTML = `${labels[state.run.testType]} <span class="font-en text-slate-500">(mm:ss)</span>`;
+      }
+      renderRunStats();
+    });
+  });
+
+  const activeBtn = selector.querySelector(`[data-test="${state.run.testType}"]`);
+  if (activeBtn) activeBtn.click();
+}
+
+function renderRunStats() {
+  const distEl = document.getElementById('runDistance');
+  const timeEl = document.getElementById('runTime');
+  const ageEl  = document.getElementById('runAge');
+  const restEl = document.getElementById('runRestHR');
+
+  distEl.value = state.run.distance;
+  timeEl.value = state.run.time;
+  ageEl.value  = state.run.age;
+  restEl.value = state.run.restHR;
+  document.getElementById('runDaysPerWeek').value = state.run.daysPerWeek;
+
+  const testType = state.run.testType;
+  const age  = parseInt(ageEl.value) || 0;
+  const rest = parseInt(restEl.value) || 0;
+
+  const statsEl = document.getElementById('runStats');
+
+  let distKm = 0;
+  let paceMinPerKm = 0;
+  let timeMin = 0;
+  let speedKmh = 0;
+
+  if (testType === '30min') {
+    const dist = parseFloat(distEl.value) || 0;
+    if (!dist) {
+      statsEl.innerHTML = `<div class="col-span-2 text-slate-500 text-sm py-6 text-center">أدخل المسافة التي قطعتها لرؤية الإحصاءات</div>`;
+      document.getElementById('runZones').innerHTML = '';
+      document.getElementById('runProgramOutput').innerHTML = `<div class="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500">أكمل البيانات أعلاه لتوليد البرنامج</div>`;
+      return;
+    }
+    distKm = dist / 1000;
+    paceMinPerKm = 30 / distKm;
+    speedKmh = distKm / 0.5;
+    timeMin = 30;
+  } else {
+    const timeSec = parseMMSS(timeEl.value);
+    if (!timeSec) {
+      statsEl.innerHTML = `<div class="col-span-2 text-slate-500 text-sm py-6 text-center">أدخل زمن الاختبار بصيغة mm:ss</div>`;
+      document.getElementById('runZones').innerHTML = '';
+      document.getElementById('runProgramOutput').innerHTML = `<div class="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500">أكمل البيانات أعلاه لتوليد البرنامج</div>`;
+      return;
+    }
+    timeMin = timeSec / 60;
+    const distMap = { '3k': 3, '5k': 5, '10k': 10 };
+    distKm = distMap[testType];
+    paceMinPerKm = timeMin / distKm;
+    speedKmh = distKm / (timeMin / 60);
+  }
+
+  const paceStr = paceFromMinPerKm(paceMinPerKm);
+
+  statsEl.innerHTML = `
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Test</div>
+      <div class="font-en font-bold text-xl text-rose-400">${testType === '30min' ? '30 min' : testType.toUpperCase()}</div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Distance</div>
+      <div class="font-en font-bold text-xl text-rose-400">${distKm.toFixed(2)}<span class="text-xs text-slate-500"> km</span></div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Speed</div>
+      <div class="font-en font-bold text-xl text-rose-400">${speedKmh.toFixed(2)}<span class="text-xs text-slate-500"> km/h</span></div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Pace</div>
+      <div class="font-mono font-bold text-xl text-rose-400">${paceStr}<span class="text-xs text-slate-500"> /km</span></div>
+    </div>
+  `;
+
+  const zonesEl = document.getElementById('runZones');
+  if (age > 0 && rest > 0) {
+    const maxHR = 220 - age;
+    const hrr = maxHR - rest;
+    const zoneDef = [
+      { z:'Z1', name:'Recovery',   pct:[50,60], color:'bg-slate-500' },
+      { z:'Z2', name:'Aerobic',    pct:[60,70], color:'bg-emerald-500' },
+      { z:'Z3', name:'Tempo',      pct:[70,80], color:'bg-cyan-500' },
+      { z:'Z4', name:'Threshold',  pct:[80,90], color:'bg-amber-500' },
+      { z:'Z5', name:'VO₂ Max',    pct:[90,100],color:'bg-rose-500' },
+    ];
+    zonesEl.innerHTML = zoneDef.map(z => {
+      const lo = Math.round((hrr * z.pct[0]/100) + rest);
+      const hi = Math.round((hrr * z.pct[1]/100) + rest);
+      return `
+        <div class="flex items-center gap-3 text-xs">
+          <div class="w-10 font-mono font-bold ${z.color.replace('bg-','text-')}">${z.z}</div>
+          <div class="flex-1">${z.name}</div>
+          <div class="font-mono text-slate-300">${lo}–${hi} <span class="text-slate-500">bpm</span></div>
+        </div>`;
+    }).join('');
+  } else {
+    zonesEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">أدخل العمر ونبض الراحة لرؤية المناطق</p>`;
+  }
+
+  renderRunProgram(testType, distKm, paceMinPerKm, age, rest);
+}
+
+function renderRunProgram(testType, distKm, basePaceMinPerKm, age, restHR) {
+  const out = document.getElementById('runProgramOutput');
+  const days = state.run.daysPerWeek;
+
+  const phases = [
+    {
+      name:'مرحلة البناء الهوائي',
+      enName:'Aerobic Base',
+      weeks:'1–3',
+      color:'emerald',
+      goal:'بناء التحمل الأساسي وفق معيار <span class="font-en">Lydiard · Daniels</span> — 80% من الحجم في <span class="font-en">Zone 2</span>',
+      sessions: [
+        { type:'Easy Run',         duration:'30–40 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 0.9)}/km`, zone:'Z2', notes:'محادثة سهلة، بناء الميتوكوندريا' },
+        { type:'Steady State',     duration:'35–45 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 0.5)}/km`, zone:'Z2', notes:'إيقاع منتظم دون إجهاد' },
+        { type:'Long Run',         duration:'45–60 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 1.1)}/km`, zone:'Z2', notes:'زيادة الحجم تدريجياً 10%' },
+        { type:'Recovery Run',     duration:'20–25 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 1.3)}/km`, zone:'Z1', notes:'استشفاء فعال' },
+      ],
+    },
+    {
+      name:'مرحلة العتبة والإيقاع',
+      enName:'Threshold & Tempo',
+      weeks:'4–6',
+      color:'amber',
+      goal:'رفع عتبة اللاكتيك وفق منهج <span class="font-en">Tempo Run</span> — تحسين القدرة على الحفاظ على السرعة',
+      sessions: [
+        { type:'Tempo Run',        duration:'30–40 د', pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.15)}/km`, zone:'Z3–4', notes:'إحماء 10 د + تيمبو 20 د + تهدئة' },
+        { type:'Cruise Intervals', duration:'35–45 د', pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.1)}/km`, zone:'Z3', notes:'3 × 8 د / راحة 2 د' },
+        { type:'Long Tempo',       duration:'40–50 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 0.1)}/km`, zone:'Z2–3', notes:'تيمبو ممتد لبناء التحمل' },
+        { type:'Easy Run',         duration:'30 د',   pace:`${paceFromMinPerKm(basePaceMinPerKm + 1.0)}/km`, zone:'Z2', notes:'استشفاء بين الجلسات القوية' },
+      ],
+    },
+    {
+      name:'مرحلة الفترات والسرعة',
+      enName:'Intervals (VO₂ Max)',
+      weeks:'7–9',
+      color:'cyan',
+      goal:'تطوير أقصى استهلاك أكسجين <span class="font-en">(VO₂ Max)</span> وفق معيار <span class="font-en">Interval Training · Billat</span>',
+      sessions: [
+        { type:'400m Repeats',     duration:'~35 د',  pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.5)}/km`, zone:'Z5', notes:'8–10 × 400م / راحة 90–120 ث' },
+        { type:'800m Repeats',     duration:'~40 د',  pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.35)}/km`, zone:'Z5', notes:'5–6 × 800م / راحة 2–3 د' },
+        { type:'1K Repeats',       duration:'~45 د',  pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.2)}/km`, zone:'Z4–5', notes:'3–4 × 1كم / راحة 3 د' },
+        { type:'Recovery Jog',     duration:'25–30 د', pace:`${paceFromMinPerKm(basePaceMinPerKm + 1.2)}/km`, zone:'Z1–2', notes:'استشفاء نشط' },
+      ],
+    },
+    {
+      name:'مرحلة الذروة والاختبار',
+      enName:'Peak & Test',
+      weeks:'10–12',
+      color:'rose',
+      goal:'محاكاة السباق والـ <span class="font-en">Taper</span> وفق معيار <span class="font-en">Peaking · Canova</span> — تقليل الحجم 20–30%',
+      sessions: [
+        { type:'Race Pace Sim',    duration:'30–40 د', pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.05)}/km`, zone:'Z3–4', notes:'محاكاة الوتيرة المستهدفة' },
+        { type:'Speed Endurance',  duration:'~30 د',  pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.3)}/km`, zone:'Z4–5', notes:'2–3 × 1.6كم / راحة 2 د' },
+        { type:'Sharp Intervals',  duration:'25 د',   pace:`${paceFromMinPerKm(basePaceMinPerKm - 0.6)}/km`, zone:'Z5', notes:'6 × 300م / راحة 90 ث — حدة' },
+        { type:'FINAL TEST',       duration:'الأقصى',  pace:'كسر الرقم', zone:'Z5', notes:`اختبار ${testType === '30min' ? '30 دقيقة' : testType.toUpperCase()} 🎯` },
+      ],
+    },
+  ];
+
+  const colorClass = {
+    emerald: { text:'text-emerald-400', bg:'bg-emerald-500/10', border:'border-emerald-500/30', dot:'bg-emerald-400' },
+    amber:   { text:'text-amber-400',   bg:'bg-amber-500/10',   border:'border-amber-500/30',   dot:'bg-amber-400' },
+    cyan:    { text:'text-cyan-400',    bg:'bg-cyan-500/10',    border:'border-cyan-500/30',    dot:'bg-cyan-400' },
+    rose:    { text:'text-rose-400',    bg:'bg-rose-500/10',    border:'border-rose-500/30',    dot:'bg-rose-400' },
+  };
+
+  out.innerHTML = phases.map((p, idx) => {
+    const c = colorClass[p.color];
+    return `
+      <details class="lift bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" ${idx === 0 ? 'open' : ''}>
+        <summary class="cursor-pointer px-5 py-4 list-none flex flex-col md:flex-row md:items-center gap-3">
+          <div class="flex items-center gap-3 flex-1">
+            <div class="w-10 h-10 rounded-xl ${c.bg} border ${c.border} flex items-center justify-center font-mono font-bold ${c.text}">${idx+1}</div>
+            <div>
+              <div class="font-bold">${p.name} <span class="font-en text-slate-500 font-normal text-sm">· ${p.enName}</span></div>
+              <div class="text-xs text-slate-500 mt-0.5">الأسبوع <span class="font-en">${p.weeks}</span></div>
+            </div>
+          </div>
+          <div class="chip ${c.bg} ${c.text} border ${c.border} font-en">${days} day${days>1?'s':''} / week</div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-slate-500"><polyline points="6 9 12 15 18 9"/></svg>
+        </summary>
+        <div class="border-t border-slate-800 px-5 py-4">
+          <p class="text-sm text-slate-300 leading-7 mb-4">${p.goal}</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                  <th class="px-3 py-2 text-right">Day</th>
+                  <th class="px-3 py-2 text-right">Session</th>
+                  <th class="px-3 py-2 text-right">Duration</th>
+                  <th class="px-3 py-2 text-right">Pace</th>
+                  <th class="px-3 py-2 text-right">Zone</th>
+                  <th class="px-3 py-2 text-right">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${p.sessions.slice(0, days).map((s, i) => `
+                  <tr class="border-b border-slate-800/40 last:border-b-0">
+                    <td class="px-3 py-3 font-mono ${c.text}">D${i+1}</td>
+                    <td class="px-3 py-3 font-en font-medium">${s.type}</td>
+                    <td class="px-3 py-3 font-mono text-slate-300">${s.duration}</td>
+                    <td class="px-3 py-3 font-mono ${c.text}">${s.pace}</td>
+                    <td class="px-3 py-3"><span class="chip ${c.bg} ${c.text} border ${c.border} font-en text-[10px]">${s.zone}</span></td>
+                    <td class="px-3 py-3 text-xs text-slate-400">${s.notes}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    `;
+  }).join('');
+}
+
+/* ============================================================
+   TAB 5: ROWING PROGRAM
+   ============================================================ */
+function initRowSelectors() {
+  const distSelector = document.getElementById('rowDistSelector');
+  distSelector.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      distSelector.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.row.dist = btn.dataset.dist;
+      saveState();
+      renderRowStats();
+    });
+  });
+  const activeDist = distSelector.querySelector(`[data-dist="${state.row.dist}"]`);
+  if (activeDist) activeDist.classList.add('active');
+  else distSelector.querySelector('[data-dist="2000"]').classList.add('active');
+
+  const typeSelector = document.getElementById('rowTypeSelector');
+  typeSelector.querySelectorAll('.type-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      typeSelector.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.row.playerType = btn.dataset.ptype;
+      saveState();
+      renderRowStats();
+    });
+  });
+  const activeType = typeSelector.querySelector(`[data-ptype="${state.row.playerType}"]`);
+  if (activeType) activeType.classList.add('active');
+  else typeSelector.querySelector('[data-ptype="endurance"]').classList.add('active');
+}
+
+function renderRowStats() {
+  const timeEl = document.getElementById('rowTime');
+  const damperEl = document.getElementById('rowDamper');
+
+  timeEl.value = state.row.time;
+  damperEl.value = state.row.damper;
+  document.getElementById('rowDaysPerWeek').value = state.row.daysPerWeek;
+
+  const totalSec = parseMMSS(state.row.time);
+  const dist = parseInt(state.row.dist) || 2000;
+
+  const stats = document.getElementById('rowStats');
+  if (totalSec <= 0) {
+    stats.innerHTML = `<div class="col-span-2 text-slate-500 text-sm py-6 text-center">أدخل زمن الاختبار بصيغة mm:ss<br><span class="font-mono text-xs text-slate-600 mt-1 inline-block">مثال: ${dist===500?'1:35':dist===1000?'3:30':'6:20'}</span></div>`;
+    document.getElementById('rowProgramOutput').innerHTML = `<div class="bg-slate-900/40 border border-dashed border-slate-800 rounded-2xl p-12 text-center text-slate-500">أكمل البيانات أعلاه لتوليد البرنامج</div>`;
+    return;
+  }
+
+  const splitsCount = dist / 500;
+  const targetSplit = totalSec / splitsCount;
+  const pace500 = formatSeconds(targetSplit);
+  const watts = Math.round(2.8 / Math.pow(targetSplit/500, 3));
+  const spmBase = state.row.playerType === 'speed' ? 32 : state.row.playerType === 'endurance' ? 20 : 26;
+
+  stats.innerHTML = `
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Distance</div>
+      <div class="font-mono font-bold text-xl text-indigo-400">${dist}<span class="text-xs text-slate-500">m</span></div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Time</div>
+      <div class="font-mono font-bold text-xl text-indigo-400">${state.row.time}</div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Target Split</div>
+      <div class="font-mono font-bold text-xl text-indigo-400">${pace500}<span class="text-xs text-slate-500">/500m</span></div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Est. Watts</div>
+      <div class="font-mono font-bold text-xl text-amber-400">${watts} <span class="text-xs text-slate-500">W</span></div>
+    </div>
+    <div class="bg-slate-800/40 rounded-xl p-3 col-span-2">
+      <div class="text-[10px] text-slate-500 font-mono uppercase">Player Type · SPM Base</div>
+      <div class="font-mono font-bold text-lg text-emerald-400">${state.row.playerType === 'speed' ? 'Speed · SPM 30–36' : state.row.playerType === 'endurance' ? 'Endurance · SPM 18–22' : 'Speed-Endurance · SPM 24–28'}</div>
+    </div>
+  `;
+
+  renderRowProgram(targetSplit, dist, watts);
+}
+
+function renderRowProgram(targetSplit, dist, watts) {
+  const out = document.getElementById('rowProgramOutput');
+  const days = state.row.daysPerWeek;
+  const damper = state.row.damper;
+  const pType = state.row.playerType;
+
+  const plans = {
+    speed: {
+      name: '⚡ خطة لاعب السرعة — Power & Sprint',
+      desc: 'تركيز على القوة العصبية والسرعة القصوى مع <span class="font-en">SPM</span> مرتفع وفترات قصيرة مكثفة',
+      phases: [
+        {
+          name:'المرحلة الأولى — بناء القوة العصبية',
+          enName:'Neuromuscular Base',
+          weeks:'1–4',
+          color:'emerald',
+          goal:'تطوير كفاءة السحبة القصوى مع <span class="font-en">Power Strokes</span> وتمارين قصيرة عالية الكثافة',
+          sessions: [
+            { type:'Power 10s × 8',    meters:'~3000m', split:formatSeconds(targetSplit - 2),  spm:34, rpe:'7–8', notes:'10 ضربات قوية × 8 / راحة 2 د' },
+            { type:'250m Sprints × 6', meters:'1500m',   split:formatSeconds(targetSplit - 4),  spm:36, rpe:'9',   notes:'راحة 2 د — بناء السرعة القصوى' },
+            { type:'Steady 20:00',      meters:'~5000m',  split:formatSeconds(targetSplit + 10), spm:20, rpe:'5',   notes:'استشفاء نشط، تقنية سليمة' },
+            { type:'Pyramid 100–500m', meters:'1500m',   split:formatSeconds(targetSplit - 1),  spm:30, rpe:'8',   notes:'100–200–300–400–500م / راحة 90 ث' },
+          ],
+        },
+        {
+          name:'المرحلة الثانية — تطوير القدرة',
+          enName:'Capacity Building',
+          weeks:'5–8',
+          color:'amber',
+          goal:'فترات قصيرة بوتيرة السباق مع الحفاظ على <span class="font-en">Split</span> ثابت تحت الضغط',
+          sessions: [
+            { type:'500m Repeats × 5', meters:'2500m',   split:formatSeconds(targetSplit - 1), spm:32, rpe:'9',   notes:'راحة 3 د — محاكاة سباق' },
+            { type:'30sec On/30sec Off × 10', meters:'~3500m', split:formatSeconds(targetSplit - 3), spm:34, rpe:'9', notes:'تناوب قصوى / استشفاء' },
+            { type:'Race Pace 4×250m', meters:'1000m',   split:formatSeconds(targetSplit - 2), spm:34, rpe:'9',   notes:'راحة 2 د — حدة السرعة' },
+            { type:'Steady 25:00',    meters:'~6000m',  split:formatSeconds(targetSplit + 8), spm:20, rpe:'5–6', notes:'تعافي نشط' },
+          ],
+        },
+        {
+          name:'المرحلة الثالثة — الذروة والاختبار',
+          enName:'Peak & Race Test',
+          weeks:'9–12',
+          color:'rose',
+          goal:'تقليل الحجم 30% وزيادة الحدة — اختبار نهائي لكسر الرقم',
+          sessions: [
+            { type:'6×125m Sprints',   meters:'750m',    split:formatSeconds(targetSplit - 5), spm:36, rpe:'10',  notes:'راحة 90 ث — حدة قصوى' },
+            { type:'Race Simulation',  meters:dist+'m',  split:formatSeconds(targetSplit),     spm:32, rpe:'9',   notes:'محاكاة كاملة لمسافة السباق' },
+            { type:'Power Intervals',  meters:'2000m',   split:formatSeconds(targetSplit - 2), spm:34, rpe:'9',   notes:'10 × 200م / راحة 60 ث' },
+            { type:'FINAL TEST',       meters:dist+'m',  split:formatSeconds(targetSplit - 1), spm:34, rpe:'10',  notes:'كسر الرقم! 🎯' },
+          ],
+        },
+      ]
+    },
+    endurance: {
+      name: '🌀 خطة لاعب التحمل — Aerobic Capacity',
+      desc: 'تركيز على كفاءة الأكسجين مع <span class="font-en">Steady State</span> طويل و<span class="font-en">UT2/UT1</span>',
+      phases: [
+        {
+          name:'المرحلة الأولى — بناء القاعدة الهوائية',
+          enName:'Aerobic Base',
+          weeks:'1–4',
+          color:'emerald',
+          goal:'زيادة الحجم تدريجياً 10% أسبوعياً مع <span class="font-en">Steady State</span> في منطقة <span class="font-en">UT2</span>',
+          sessions: [
+            { type:'Steady 40:00',     meters:'~10000m', split:formatSeconds(targetSplit + 10), spm:18, rpe:'4–5', notes:'وتيرة ثابتة، تنفس عميق' },
+            { type:'Long Row 60:00',   meters:'~15000m', split:formatSeconds(targetSplit + 12), spm:18, rpe:'5',   notes:'بناء قاعدة تحمل واسعة' },
+            { type:'UT1 Intervals',    meters:'~8000m',  split:formatSeconds(targetSplit + 6),  spm:22, rpe:'6–7', notes:'3 × 10 د / راحة 3 د' },
+            { type:'Recovery 25:00',   meters:'~6000m',  split:formatSeconds(targetSplit + 14), spm:18, rpe:'3–4', notes:'استشفاء نشط، تقنية' },
+          ],
+        },
+        {
+          name:'المرحلة الثانية — العتبة والتحمل',
+          enName:'Threshold & Endurance',
+          weeks:'5–8',
+          color:'amber',
+          goal:'تطوير القدرة على العمل تحت عتبة اللاكتيك مع <span class="font-en">Tempo Rows</span>',
+          sessions: [
+            { type:'Tempo 30:00',     meters:'~8000m',  split:formatSeconds(targetSplit + 4),  spm:22, rpe:'7',   notes:'إيقاع تيمبو مستدام' },
+            { type:'2×20:00',         meters:'~10000m', split:formatSeconds(targetSplit + 5),  spm:20, rpe:'6–7', notes:'راحة 5 د بين الجولات' },
+            { type:'Steady 45:00',    meters:'~11000m', split:formatSeconds(targetSplit + 8),  spm:20, rpe:'6',   notes:'تحمل طويل بوتيرة مريحة' },
+            { type:'4×1000m',         meters:'4000m',   split:formatSeconds(targetSplit + 2),  spm:24, rpe:'7–8', notes:'راحة 3 د — تحمل السرعة' },
+          ],
+        },
+        {
+          name:'المرحلة الثالثة — الذروة والاختبار',
+          enName:'Peak & Race Test',
+          weeks:'9–12',
+          color:'rose',
+          goal:'تقليل الحجم مع الحفاظ على الكثافة — اختبار نهائي',
+          sessions: [
+            { type:'Race Pace 3×1500m', meters:'4500m',  split:formatSeconds(targetSplit + 1),  spm:24, rpe:'8–9', notes:'راحة 4 د — محاكاة' },
+            { type:'Tempo 25:00',      meters:'~7000m',  split:formatSeconds(targetSplit + 3),  spm:22, rpe:'7',   notes:'تيمبو نشط' },
+            { type:'Steady 30:00',    meters:'~8000m',  split:formatSeconds(targetSplit + 6),  spm:20, rpe:'6',   notes:'تعافي نشط قبل الاختبار' },
+            { type:'FINAL TEST',      meters:dist+'m',   split:formatSeconds(targetSplit - 1),  spm:26, rpe:'10',  notes:'كسر الرقم! 🎯' },
+          ],
+        },
+      ]
+    },
+    'speed-endurance': {
+      name: '🔥 خطة تحمل السرعة — Mixed Threshold',
+      desc: 'مزيج من الفترات الطويلة و<span class="font-en">Threshold</span> مع <span class="font-en">SPM</span> متوسط مرتفع',
+      phases: [
+        {
+          name:'المرحلة الأولى — بناء متوازن',
+          enName:'Mixed Base',
+          weeks:'1–4',
+          color:'emerald',
+          goal:'بناء قاعدة متوازنة: 60% تحمل + 40% سرعة وفق منهج <span class="font-en">Polarized · Seiler</span>',
+          sessions: [
+            { type:'Steady 35:00',      meters:'~9000m',  split:formatSeconds(targetSplit + 8),  spm:22, rpe:'5–6', notes:'تحمل أساسي' },
+            { type:'8×500m',           meters:'4000m',   split:formatSeconds(targetSplit + 2),  spm:28, rpe:'7–8', notes:'راحة 2 د — تحمل السرعة' },
+            { type:'Tempo 20:00',      meters:'~5500m',  split:formatSeconds(targetSplit + 4),  spm:26, rpe:'7',   notes:'تيمبو متوسط' },
+            { type:'Power 5×2min',    meters:'~5000m',  split:formatSeconds(targetSplit - 1),  spm:30, rpe:'8',   notes:'راحة 2 د — قوة متقطعة' },
+          ],
+        },
+        {
+          name:'المرحلة الثانية — العتبة المتقطعة',
+          enName:'Threshold Intervals',
+          weeks:'5–8',
+          color:'amber',
+          goal:'تطوير القدرة على الحفاظ على وتيرة عالية مع <span class="font-en">Lactate Tolerance</span>',
+          sessions: [
+            { type:'4×1000m',         meters:'4000m',   split:formatSeconds(targetSplit),      spm:28, rpe:'8–9', notes:'راحة 3 د — عتبة السرعة' },
+            { type:'3×1500m',         meters:'4500m',   split:formatSeconds(targetSplit + 1),  spm:26, rpe:'8',   notes:'راحة 4 د — تحمل السرعة' },
+            { type:'Tempo Intervals',  meters:'~6000m',  split:formatSeconds(targetSplit + 3),  spm:26, rpe:'7',   notes:'2 × 10 د / راحة 3 د' },
+            { type:'Recovery 25:00',  meters:'~6000m',  split:formatSeconds(targetSplit + 10), spm:20, rpe:'5',   notes:'استشفاء نشط' },
+          ],
+        },
+        {
+          name:'المرحلة الثالثة — الذروة والاختبار',
+          enName:'Peak & Race Test',
+          weeks:'9–12',
+          color:'rose',
+          goal:'تقليل الحجم 25% — زيادة الحدة مع الحفاظ على الجودة التقنية',
+          sessions: [
+            { type:'Race Pace 2×2000m', meters:'4000m',  split:formatSeconds(targetSplit + 1),  spm:28, rpe:'9',   notes:'راحة 5 د — محاكاة السباق' },
+            { type:'6×500m Sprints',   meters:'3000m',   split:formatSeconds(targetSplit - 2),  spm:30, rpe:'9',   notes:'راحة 2 د — حدة متقطعة' },
+            { type:'Tempo 20:00',      meters:'~5500m',  split:formatSeconds(targetSplit + 4),  spm:26, rpe:'7',   notes:'تيمبو قبل الاختبار' },
+            { type:'FINAL TEST',       meters:dist+'m',  split:formatSeconds(targetSplit - 1),  spm:30, rpe:'10',  notes:'كسر الرقم! 🎯' },
+          ],
+        },
+      ]
+    },
+  };
+
+  const plan = plans[pType];
+  const colorClass = {
+    emerald: { text:'text-emerald-400', bg:'bg-emerald-500/10', border:'border-emerald-500/30' },
+    amber:   { text:'text-amber-400',   bg:'bg-amber-500/10',   border:'border-amber-500/30' },
+    rose:    { text:'text-rose-400',    bg:'bg-rose-500/10',    border:'border-rose-500/30' },
+  };
+
+  let html = `
+    <div class="bg-slate-900/60 border border-indigo-500/20 rounded-2xl p-5 mb-5">
+      <h3 class="font-bold text-lg mb-1">${plan.name}</h3>
+      <p class="text-sm text-slate-400">${plan.desc}</p>
+    </div>
+  `;
+
+  html += plan.phases.map((p, idx) => {
+    const c = colorClass[p.color];
+    return `
+      <details class="lift bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden" ${idx === 0 ? 'open' : ''}>
+        <summary class="cursor-pointer px-5 py-4 list-none flex flex-col md:flex-row md:items-center gap-3">
+          <div class="flex items-center gap-3 flex-1">
+            <div class="w-10 h-10 rounded-xl ${c.bg} border ${c.border} flex items-center justify-center font-mono font-bold ${c.text}">${idx+1}</div>
+            <div>
+              <div class="font-bold">${p.name}</div>
+              <div class="text-xs text-slate-500 mt-0.5"><span class="font-en">${p.enName}</span> · الأسبوع <span class="font-en">${p.weeks}</span></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="chip bg-slate-800 text-slate-300 border border-slate-700 font-en"><span class="text-slate-500 text-[9px]">DAMPER</span> ${damper}</div>
+            <div class="chip ${c.bg} ${c.text} border ${c.border} font-en">${days}/week</div>
+          </div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-slate-500"><polyline points="6 9 12 15 18 9"/></svg>
+        </summary>
+        <div class="border-t border-slate-800 px-5 py-4">
+          <p class="text-sm text-slate-300 leading-7 mb-4">${p.goal}</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="text-[10px] text-slate-500 font-mono uppercase tracking-wider border-b border-slate-800">
+                  <th class="px-3 py-2 text-right">Day</th>
+                  <th class="px-3 py-2 text-right">Session</th>
+                  <th class="px-3 py-2 text-right">Distance</th>
+                  <th class="px-3 py-2 text-right">Split /500m</th>
+                  <th class="px-3 py-2 text-right">SPM</th>
+                  <th class="px-3 py-2 text-right">RPE</th>
+                  <th class="px-3 py-2 text-right">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${p.sessions.slice(0, days).map((s, i) => `
+                  <tr class="border-b border-slate-800/40 last:border-b-0">
+                    <td class="px-3 py-3 font-mono ${c.text}">D${i+1}</td>
+                    <td class="px-3 py-3 font-en font-medium">${s.type}</td>
+                    <td class="px-3 py-3 font-mono text-slate-300">${s.meters}</td>
+                    <td class="px-3 py-3 font-mono ${c.text}">${s.split}</td>
+                    <td class="px-3 py-3 font-mono text-slate-300">${s.spm}</td>
+                    <td class="px-3 py-3 font-mono text-amber-400">${s.rpe}</td>
+                    <td class="px-3 py-3 text-xs text-slate-400">${s.notes}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+    `;
+  }).join('');
+
+  out.innerHTML = html;
+}
+
+/* ============================================================
+   TAB 6: FITNESS TESTS
+   ============================================================ */
+const COOPER_TABLE = [
+  { ageRange:'13–19', min:13, max:19, ranges:{ excellent:[3000,99999], good:[2700,2999], average:[2500,2699], belowavg:[2300,2499], poor:[0,2299] } },
+  { ageRange:'20–29', min:20, max:29, ranges:{ excellent:[2800,99999], good:[2400,2799], average:[2200,2399], belowavg:[1600,2199], poor:[0,1599] } },
+  { ageRange:'30–39', min:30, max:39, ranges:{ excellent:[2700,99999], good:[2300,2699], average:[1900,2299], belowavg:[1500,1899], poor:[0,1499] } },
+  { ageRange:'40–49', min:40, max:49, ranges:{ excellent:[2500,99999], good:[2100,2499], average:[1700,2099], belowavg:[1400,1699], poor:[0,1399] } },
+  { ageRange:'50+',   min:50, max:200,ranges:{ excellent:[2400,99999], good:[2000,2399], average:[1600,1999], belowavg:[1300,1599], poor:[0,1299] } },
+];
+
+const PUSHUPS_TABLE = [
+  { ageRange:'17–19', min:17, max:19, ranges:{ excellent:[57,999], good:[47,56], average:[35,46], belowavg:[19,34], poor:[0,18] } },
+  { ageRange:'20–29', min:20, max:29, ranges:{ excellent:[48,999], good:[39,47], average:[30,38], belowavg:[17,29], poor:[0,16] } },
+  { ageRange:'30–39', min:30, max:39, ranges:{ excellent:[42,999], good:[34,41], average:[25,33], belowavg:[13,24], poor:[0,12] } },
+  { ageRange:'40–49', min:40, max:49, ranges:{ excellent:[35,999], good:[28,34], average:[20,27], belowavg:[11,19], poor:[0,10] } },
+  { ageRange:'50–59', min:50, max:59, ranges:{ excellent:[32,999], good:[25,31], average:[15,24], belowavg:[9,14],  poor:[0,8]  } },
+  { ageRange:'60+',   min:60, max:200,ranges:{ excellent:[31,999], good:[24,30], average:[10,23], belowavg:[7,9],   poor:[0,6]  } },
+];
+
+const SQUATS_TABLE = [
+  { ageRange:'18–25', min:18, max:25, ranges:{ excellent:[50,999], good:[44,49], average:[35,43], belowavg:[25,34], poor:[0,24] } },
+  { ageRange:'26–35', min:26, max:35, ranges:{ excellent:[46,999], good:[40,45], average:[31,39], belowavg:[21,30], poor:[0,20] } },
+  { ageRange:'36–45', min:36, max:45, ranges:{ excellent:[42,999], good:[35,41], average:[27,34], belowavg:[17,26], poor:[0,16] } },
+  { ageRange:'46–55', min:46, max:55, ranges:{ excellent:[36,999], good:[29,35], average:[22,28], belowavg:[13,21], poor:[0,12] } },
+  { ageRange:'56–65', min:56, max:65, ranges:{ excellent:[32,999], good:[25,31], average:[17,24], belowavg:[9,16],  poor:[0,8]  } },
+  { ageRange:'65+',   min:66, max:200,ranges:{ excellent:[29,999], good:[22,28], average:[15,21], belowavg:[7,14],  poor:[0,6]  } },
+];
+
+const ROWING_TABLES = {
+  500: [
+    { ageRange:'20–29', min:20, max:29, ranges:{ elite:[0,90], excellent:[91,100], good:[101,110], average:[111,120], below:[121,999] } },
+    { ageRange:'30–39', min:30, max:39, ranges:{ elite:[0,95], excellent:[96,105], good:[106,115], average:[116,125], below:[126,999] } },
+    { ageRange:'40–49', min:40, max:49, ranges:{ elite:[0,100], excellent:[101,110], good:[111,120], average:[121,130], below:[131,999] } },
+    { ageRange:'50+',   min:50, max:200, ranges:{ elite:[0,105], excellent:[106,115], good:[116,125], average:[126,135], below:[136,999] } },
+  ],
+  1000: [
+    { ageRange:'20–29', min:20, max:29, ranges:{ elite:[0,195], excellent:[196,210], good:[211,225], average:[226,240], below:[241,999] } },
+    { ageRange:'30–39', min:30, max:39, ranges:{ elite:[0,205], excellent:[206,220], good:[221,235], average:[236,250], below:[251,999] } },
+    { ageRange:'40–49', min:40, max:49, ranges:{ elite:[0,215], excellent:[216,230], good:[231,245], average:[246,260], below:[261,999] } },
+    { ageRange:'50+',   min:50, max:200, ranges:{ elite:[0,225], excellent:[226,240], good:[241,255], average:[256,270], below:[271,999] } },
+  ],
+  2000: [
+    { ageRange:'20–29', min:20, max:29, ranges:{ elite:[0,400], excellent:[401,430], good:[431,460], average:[461,490], below:[491,999] } },
+    { ageRange:'30–39', min:30, max:39, ranges:{ elite:[0,420], excellent:[421,450], good:[451,480], average:[481,510], below:[511,999] } },
+    { ageRange:'40–49', min:40, max:49, ranges:{ elite:[0,440], excellent:[441,470], good:[471,500], average:[501,530], below:[531,999] } },
+    { ageRange:'50+',   min:50, max:200, ranges:{ elite:[0,460], excellent:[461,490], good:[491,520], average:[521,550], below:[551,999] } },
+  ],
+};
+
+const RATING_LABELS = {
+  excellent: { ar:'ممتاز',     en:'Excellent', cls:'rating-excellent', color:'#34d399' },
+  good:      { ar:'جيد جداً',  en:'Good',      cls:'rating-good',      color:'#22d3ee' },
+  average:   { ar:'متوسط',     en:'Average',   cls:'rating-average',   color:'#fbbf24' },
+  belowavg:  { ar:'دون المعدل', en:'Below Avg', cls:'rating-belowavg',  color:'#fb923c' },
+  poor:      { ar:'ضعيف',      en:'Poor',      cls:'rating-poor',      color:'#fb7185' },
+  elite:     { ar:'نخبة',      en:'Elite',     cls:'rating-excellent', color:'#34d399' },
+  below:     { ar:'دون المعدل', en:'Below',     cls:'rating-belowavg',  color:'#fb923c' },
+};
+
+function findAgeRow(table, age) {
+  return table.find(r => age >= r.min && age <= r.max);
+}
+
+function evaluateScore(table, age, score) {
+  const row = findAgeRow(table, age);
+  if (!row) return null;
+  for (const key of ['elite','excellent','good','average','below','belowavg','poor']) {
+    if (!row.ranges[key]) continue;
+    const [lo, hi] = row.ranges[key];
+    if (score >= lo && score <= hi) return { key, ...RATING_LABELS[key], row };
+  }
+  return null;
+}
+
+function evaluateRowingScore(dist, age, timeSec) {
+  const table = ROWING_TABLES[dist];
+  if (!table) return null;
+  const row = findAgeRow(table, age);
+  if (!row) return null;
+  for (const key of ['elite','excellent','good','average','below']) {
+    const [lo, hi] = row.ranges[key];
+    if (timeSec >= lo && timeSec <= hi) return { key, ...RATING_LABELS[key], row };
+  }
+  return null;
+}
+
+function formatRange(arr, max) {
+  const [lo, hi] = arr;
+  if (hi >= max) return `≥ ${lo}`;
+  if (lo === 0) return `< ${hi+1}`;
+  return `${lo}–${hi}`;
+}
+
+function formatTimeRange(arr) {
+  const [lo, hi] = arr;
+  if (hi >= 900) return `≥ ${formatSeconds(lo)}`;
+  return `${formatSeconds(lo)}–${formatSeconds(hi)}`;
+}
+
+function renderTestTable(tableId, data, type) {
+  const tbody = document.querySelector(`#${tableId} tbody`);
+  const maxThreshold = type === 'rowing' ? 900 : 999;
+  tbody.innerHTML = data.map(row => `
+    <tr data-age-range="${row.ageRange}" class="border-b border-slate-800/40 last:border-b-0 transition">
+      <td class="px-2 py-2.5 font-mono text-slate-300">${row.ageRange}</td>
+      <td class="px-2 py-1.5"><span class="rating-excellent inline-block px-2 py-1 rounded font-mono text-[11px] w-full text-center">${type==='rowing' ? formatTimeRange(row.ranges.excellent) : formatRange(row.ranges.excellent, maxThreshold)}</span></td>
+      <td class="px-2 py-1.5"><span class="rating-good inline-block px-2 py-1 rounded font-mono text-[11px] w-full text-center">${type==='rowing' ? formatTimeRange(row.ranges.good || row.ranges.excellent) : formatRange(row.ranges.good, maxThreshold)}</span></td>
+      <td class="px-2 py-1.5"><span class="rating-average inline-block px-2 py-1 rounded font-mono text-[11px] w-full text-center">${type==='rowing' ? formatTimeRange(row.ranges.average) : formatRange(row.ranges.average, maxThreshold)}</span></td>
+      <td class="px-2 py-1.5"><span class="rating-belowavg inline-block px-2 py-1 rounded font-mono text-[11px] w-full text-center">${type==='rowing' ? formatTimeRange(row.ranges.below || row.ranges.belowavg) : formatRange(row.ranges.belowavg || row.ranges.below, maxThreshold)}</span></td>
+      <td class="px-2 py-1.5"><span class="rating-poor inline-block px-2 py-1 rounded font-mono text-[11px] w-full text-center">${type==='rowing' ? formatTimeRange(row.ranges.below || row.ranges.poor) : formatRange(row.ranges.poor, maxThreshold)}</span></td>
+    </tr>
+  `).join('');
+}
+
+function highlightTestRow(tableId, ageRange, ratingKey) {
+  const tbl = document.getElementById(tableId);
+  if (!tbl) return;
+  tbl.querySelectorAll('tr').forEach(r => r.classList.remove('rating-row-active'));
+  tbl.querySelectorAll('.rating-cell-active').forEach(s => s.classList.remove('rating-cell-active'));
+  if (!ageRange || !ratingKey) return;
+  const row = tbl.querySelector(`tr[data-age-range="${ageRange}"]`);
+  if (row) {
+    row.classList.add('rating-row-active');
+    const order = ['elite','excellent','good','average','below','belowavg','poor'];
+    const idx = order.indexOf(ratingKey);
+    if (idx >= 0) {
+      const cell = row.children[idx + 1].querySelector('span');
+      if (cell) cell.classList.add('rating-cell-active');
+    }
+  }
+}
+
+function evaluateAndDisplay(testKey) {
+  const config = {
+    cooper:  { ageId:'cooperAge',  scoreId:'cooperDistance', resultId:'cooperResult',  tableId:'cooperTable',  table: COOPER_TABLE,  unit:'m',    label:'المسافة' },
+    pushups: { ageId:'pushupsAge', scoreId:'pushupsReps',    resultId:'pushupsResult', tableId:'pushupsTable', table: PUSHUPS_TABLE, unit:'rep',  label:'التكرارات' },
+    squats:  { ageId:'squatsAge',  scoreId:'squatsReps',     resultId:'squatsResult',  tableId:'squatsTable',  table: SQUATS_TABLE,  unit:'rep',  label:'التكرارات' },
+  }[testKey];
+  if (!config) return;
+
+  const ageEl = document.getElementById(config.ageId);
+  const scoreEl = document.getElementById(config.scoreId);
+  const resultEl = document.getElementById(config.resultId);
+  const age = parseInt(ageEl.value) || 0;
+  const score = parseInt(scoreEl.value) || 0;
+
+  state.tests[config.ageId] = ageEl.value;
+  state.tests[config.scoreId] = scoreEl.value;
+  saveState();
+
+  if (!age || !score) {
+    resultEl.classList.add('hidden');
+    highlightTestRow(config.tableId, null, null);
+    return;
+  }
+
+  const evalResult = evaluateScore(config.table, age, score);
+  if (!evalResult) {
+    resultEl.classList.remove('hidden');
+    resultEl.innerHTML = `<div class="text-center text-rose-400 text-sm py-3">العمر خارج النطاق المعتمد</div>`;
+    return;
+  }
+
+  const order = ['poor','belowavg','average','good','excellent'];
+  const currIdx = order.indexOf(evalResult.key);
+  let nextTarget = null;
+  if (currIdx < 4) {
+    const nextKey = order[currIdx + 1];
+    nextTarget = { key:nextKey, ...RATING_LABELS[nextKey], range: evalResult.row.ranges[nextKey] };
+  }
+
+  resultEl.classList.remove('hidden');
+  resultEl.classList.remove('result-reveal');
+  void resultEl.offsetWidth;
+  resultEl.classList.add('result-reveal');
+
+  resultEl.innerHTML = `
+    <div class="rounded-xl p-4 ${evalResult.cls}">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-mono tracking-widest uppercase opacity-80">Your Rating</span>
+        <span class="font-en font-mono text-[10px] opacity-70">${evalResult.row.ageRange} yr</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="font-en font-extrabold text-3xl">${evalResult.en}</span>
+        <span class="font-medium text-sm">· ${evalResult.ar}</span>
+      </div>
+      <div class="mt-3 pt-3 border-t border-current/20 flex items-center justify-between text-xs">
+        <span class="opacity-80">${config.label}</span>
+        <span class="font-mono font-bold">${score} ${config.unit}</span>
+      </div>
+    </div>
+    ${nextTarget ? `
+      <div class="mt-3 rounded-xl p-3 bg-slate-800/40 border border-slate-700/50">
+        <div class="text-[10px] text-slate-500 font-mono uppercase tracking-widest mb-1">Next Goal</div>
+        <div class="flex items-center justify-between">
+          <span class="font-en font-semibold text-sm" style="color:${nextTarget.color}">${nextTarget.en}</span>
+          <span class="font-mono text-sm">${formatRange(nextTarget.range, 999)} ${config.unit}</span>
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  highlightTestRow(config.tableId, evalResult.row.ageRange, evalResult.key);
+}
+
+function evaluateRowTest() {
+  const distEl = document.getElementById('rowTestDist');
+  const ageEl = document.getElementById('rowTestAge');
+  const timeEl = document.getElementById('rowTestTime');
+  const resultEl = document.getElementById('rowTestResult');
+  const tableTitle = document.getElementById('rowTestTableTitle');
+
+  const dist = parseInt(distEl.value) || 2000;
+  const age = parseInt(ageEl.value) || 0;
+  const timeSec = parseMMSS(timeEl.value);
+
+  state.tests.rowTestDist = distEl.value;
+  state.tests.rowTestAge = ageEl.value;
+  state.tests.rowTestTime = timeEl.value;
+  saveState();
+
+  tableTitle.textContent = dist + 'm';
+  renderTestTable('rowingTestTable', ROWING_TABLES[dist], 'rowing');
+
+  if (!age || !timeSec) {
+    resultEl.classList.add('hidden');
+    highlightTestRow('rowingTestTable', null, null);
+    return;
+  }
+
+  const evalResult = evaluateRowingScore(dist, age, timeSec);
+  if (!evalResult) {
+    resultEl.classList.remove('hidden');
+    resultEl.innerHTML = `<div class="text-center text-rose-400 text-sm py-3">العمر خارج النطاق المعتمد</div>`;
+    return;
+  }
+
+  const order = ['below','average','good','excellent','elite'];
+  const currIdx = order.indexOf(evalResult.key);
+  let nextTarget = null;
+  if (currIdx < 4) {
+    const nextKey = order[currIdx + 1];
+    nextTarget = { key:nextKey, ...RATING_LABELS[nextKey], range: evalResult.row.ranges[nextKey] };
+  }
+
+  resultEl.classList.remove('hidden');
+  resultEl.classList.remove('result-reveal');
+  void resultEl.offsetWidth;
+  resultEl.classList.add('result-reveal');
+
+  resultEl.innerHTML = `
+    <div class="rounded-xl p-4 ${evalResult.cls}">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[10px] font-mono tracking-widest uppercase opacity-80">Your Rating</span>
+        <span class="font-en font-mono text-[10px] opacity-70">${dist}m · ${evalResult.row.ageRange} yr</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span class="font-en font-extrabold text-3xl">${evalResult.en}</span>
+        <span class="font-medium text-sm">· ${evalResult.ar}</span>
+      </div>
+      <div class="mt-3 pt-3 border-t border-current/20 flex items-center justify-between text-xs">
+        <span class="opacity-80">الزمن</span>
+        <span class="font-mono font-bold">${formatSeconds(timeSec)}</span>
+      </div>
+    </div>
+    ${nextTarget ? `
+      <div class="mt-3 rounded-xl p-3 bg-slate-800/40 border border-slate-700/50">
+        <div class="text-[10px] text-slate-500 font-mono uppercase tracking-widest mb-1">Next Goal</div>
+        <div class="flex items-center justify-between">
+          <span class="font-en font-semibold text-sm" style="color:${nextTarget.color}">${nextTarget.en}</span>
+          <span class="font-mono text-sm">${formatTimeRange(nextTarget.range)}</span>
+        </div>
+      </div>
+    ` : ''}
+  `;
+
+  highlightTestRow('rowingTestTable', evalResult.row.ageRange, evalResult.key);
+}
+
+function switchTestSubtab(name) {
+  state.tests.activeSubtab = name;
+  saveState();
+  ['cooper','pushups','squats','rowing-test','inbody'].forEach(s => {
+    document.getElementById('subpanel-' + s).classList.toggle('hidden', s !== name);
+  });
+  document.querySelectorAll('.subtab-btn').forEach(b => {
+    const isActive = b.dataset.subtab === name;
+    if (isActive) {
+      b.style.background = 'rgba(245,166,35,0.15)';
+      b.style.borderColor = 'rgba(245,166,35,0.4)';
+      b.style.color = '#f5a623';
+    } else {
+      b.style.background = '';
+      b.style.borderColor = '';
+      b.style.color = '';
+    }
+  });
+}
+
+/* ----------- InBody Logic ----------- */
+const IB_FIELDS = ['Date','Height','Weight','SMM','FatMass','PBF','BMI','WHR','VFL','BMR','TBW','Score'];
+const IB_KEYS = { ibDate:'date', ibHeight:'height', ibWeight:'weight', ibSMM:'smm', ibFatMass:'fatMass', ibPBF:'pbf', ibBMI:'bmi', ibWHR:'whr', ibVFL:'vfl', ibBMR:'bmr', ibTBW:'tbw', ibScore:'score' };
+
+const IB_REF = {
+  pbf:    { ideal:[10,20], danger:[25,40], unit:'%',  label:'نسبة الدهون' },
+  bmi:    { ideal:[18.5,24.9], danger:[30,40], unit:'', label:'مؤشر كتلة الجسم' },
+  whr:    { ideal:[0.80,0.90], danger:[0.95,1.10], unit:'', label:'نسبة الخصر للورك' },
+  vfl:    { ideal:[1,9],   danger:[15,30], unit:'',  label:'الدهون الحشوية' },
+  score:  { ideal:[70,90], danger:[40,60], unit:'',  label:'النقاط الإجمالية' },
+};
+
+function loadIBInputsFromState() {
+  Object.entries(IB_KEYS).forEach(([elId, key]) => {
+    const el = document.getElementById(elId);
+    if (el && state.inbody.current[key] != null) el.value = state.inbody.current[key];
+  });
+}
+
+function readIBInputs() {
+  const data = {};
+  Object.entries(IB_KEYS).forEach(([elId, key]) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (key === 'date') data[key] = el.value;
+    else { const v = parseFloat(el.value); if (!isNaN(v)) data[key] = v; }
+  });
+  return data;
+}
+
+function classifyValue(metric, val) {
+  const ref = IB_REF[metric];
+  if (!ref || val == null) return 'good';
+  if (val >= ref.ideal[0] && val <= ref.ideal[1]) return 'excellent';
+  if (val >= ref.danger[0]) return 'poor';
+  return 'average';
+}
+
+function makeProgressBar(val, min, max, color, label, unit='') {
+  if (val == null) return '';
+  const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+  return `
+    <div class="mb-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs text-slate-400">${label}</span>
+        <span class="font-mono font-bold text-sm" style="color:${color}">${val}${unit}</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pct}%; background:linear-gradient(90deg, ${color}, ${color}aa)"></div>
+      </div>
+      <div class="flex justify-between text-[9px] text-slate-600 font-mono mt-0.5">
+        <span>${min}${unit}</span>
+        <span>${max}${unit}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderIBReport() {
+  const reportEl = document.getElementById('ibReport');
+  const histEl = document.getElementById('ibHistory');
+  const data = state.inbody.current;
+  const hasData = Object.keys(data).length > 0 && (data.weight || data.pbf || data.smm);
+
+  if (!hasData) {
+    reportEl.innerHTML = `
+      <div class="text-center py-12 text-slate-500">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="w-12 h-12 mx-auto mb-3 opacity-30"><path d="M9 17V7a4 4 0 014-4h2a4 4 0 014 4v10M5 11h14M9 21h6"/></svg>
+        <p class="text-sm">لا توجد قياسات بعد</p>
+        <p class="text-xs mt-1">أدخل بياناتك في النموذج جانباً لإنشاء التقرير</p>
+      </div>`;
+    histEl.classList.toggle('hidden', state.inbody.history.length === 0);
+    if (state.inbody.history.length > 0) renderIBHistory();
+    return;
+  }
+
+  let bodyType = 'متوازن';
+  if (data.pbf != null) {
+    if (data.pbf < 12 && data.smm > 35) bodyType = 'رياضي عضلي · Athletic';
+    else if (data.pbf > 25) bodyType = 'يحتاج تخفيض دهون · High Fat';
+    else if (data.pbf >= 12 && data.pbf <= 18) bodyType = 'مثالي · Lean';
+    else bodyType = 'متوازن · Balanced';
+  }
+
+  const last = state.inbody.history[state.inbody.history.length - 1];
+  const delta = (key, isLowerBetter = false) => {
+    if (!last || data[key] == null || last[key] == null) return '';
+    const d = round(data[key] - last[key], 1);
+    if (d === 0) return `<span class="text-slate-500 text-[10px] font-mono">±0</span>`;
+    const positive = isLowerBetter ? d < 0 : d > 0;
+    const color = positive ? '#34d399' : '#fb7185';
+    const sign = d > 0 ? '+' : '';
+    return `<span class="text-[10px] font-mono" style="color:${color}">${sign}${d}</span>`;
+  };
+
+  reportEl.innerHTML = `
+    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-800">
+      <div>
+        <h4 class="font-bold text-lg">تقرير <span class="font-en">InBody</span></h4>
+        <p class="text-xs text-slate-500 mt-0.5">${data.date || 'تاريخ غير محدد'}</p>
+      </div>
+      <div class="text-left">
+        <div class="text-[9px] text-slate-500 font-mono uppercase tracking-widest">Body Type</div>
+        <div class="font-semibold text-sm gold-text mt-0.5">${bodyType}</div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      ${[
+        { key:'weight', label:'الوزن',          unit:'kg', color:'#f5a623', lower:false },
+        { key:'smm',    label:'كتلة عضلية',     unit:'kg', color:'#34d399', lower:false },
+        { key:'fatMass',label:'كتلة دهون',      unit:'kg', color:'#fb7185', lower:true },
+        { key:'pbf',    label:'نسبة الدهون',    unit:'%',  color:'#fb923c', lower:true },
+      ].map(s => data[s.key] != null ? `
+        <div class="bg-slate-800/40 rounded-xl p-3 border border-slate-800">
+          <div class="flex items-center justify-between">
+            <div class="text-[10px] text-slate-500 font-mono uppercase">${s.label}</div>
+            ${delta(s.key, s.lower)}
+          </div>
+          <div class="font-en font-extrabold text-2xl mt-1" style="color:${s.color}">${data[s.key]}<span class="text-xs text-slate-500 mr-1">${s.unit}</span></div>
+        </div>
+      ` : '').join('')}
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
+      <div>
+        <h5 class="text-xs font-semibold text-slate-300 mb-3 flex items-center gap-2">
+          <span class="w-1 h-3 bg-amber-400 rounded-full"></span>
+          مقاييس الصحة
+        </h5>
+        ${data.bmi  != null ? makeProgressBar(data.bmi, 15, 35, classifyValue('bmi',data.bmi)==='excellent'?'#34d399':classifyValue('bmi',data.bmi)==='poor'?'#fb7185':'#fbbf24', 'BMI', '') : ''}
+        ${data.pbf  != null ? makeProgressBar(data.pbf, 5, 40, classifyValue('pbf',data.pbf)==='excellent'?'#34d399':classifyValue('pbf',data.pbf)==='poor'?'#fb7185':'#fbbf24', 'PBF', '%') : ''}
+        ${data.whr  != null ? makeProgressBar(data.whr, 0.7, 1.1, classifyValue('whr',data.whr)==='excellent'?'#34d399':classifyValue('whr',data.whr)==='poor'?'#fb7185':'#fbbf24', 'WHR', '') : ''}
+        ${data.vfl  != null ? makeProgressBar(data.vfl, 1, 25, classifyValue('vfl',data.vfl)==='excellent'?'#34d399':classifyValue('vfl',data.vfl)==='poor'?'#fb7185':'#fbbf24', 'Visceral Fat', '') : ''}
+      </div>
+      <div>
+        <h5 class="text-xs font-semibold text-slate-300 mb-3 flex items-center gap-2">
+          <span class="w-1 h-3 bg-emerald-400 rounded-full"></span>
+          الأداء والاستقلاب
+        </h5>
+        ${data.score != null ? makeProgressBar(data.score, 30, 100, classifyValue('score',data.score)==='excellent'?'#34d399':classifyValue('score',data.score)==='poor'?'#fb7185':'#fbbf24', 'InBody Score', ' pts') : ''}
+        ${data.bmr != null ? `
+          <div class="mb-3 bg-slate-800/30 rounded-lg p-3 border border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">معدل الأيض الأساسي · BMR</span>
+              <span class="font-mono font-bold text-sm gold-text">${data.bmr} <span class="text-[10px] text-slate-500">kcal</span></span>
+            </div>
+          </div>` : ''}
+        ${data.tbw != null ? `
+          <div class="mb-3 bg-slate-800/30 rounded-lg p-3 border border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">ماء الجسم الكلي · TBW</span>
+              <span class="font-mono font-bold text-sm" style="color:#22d3ee">${data.tbw} <span class="text-[10px] text-slate-500">L</span></span>
+            </div>
+          </div>` : ''}
+        ${data.height != null ? `
+          <div class="mb-3 bg-slate-800/30 rounded-lg p-3 border border-slate-800">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">الطول · Height</span>
+              <span class="font-mono font-bold text-sm text-slate-200">${data.height} <span class="text-[10px] text-slate-500">cm</span></span>
+            </div>
+          </div>` : ''}
+      </div>
+    </div>
+  `;
+
+  histEl.classList.toggle('hidden', state.inbody.history.length === 0);
+  if (state.inbody.history.length > 0) renderIBHistory();
+}
+
+function renderIBHistory() {
+  const list = document.getElementById('ibHistoryList');
+  if (!list) return;
+  list.innerHTML = state.inbody.history.slice().reverse().map((m, idx) => {
+    const realIdx = state.inbody.history.length - 1 - idx;
+    return `
+      <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 transition">
+        <div class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></div>
+        <div class="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+          <span class="font-mono text-slate-300">${m.date || 'بدون تاريخ'}</span>
+          ${m.weight != null ? `<span class="text-slate-500">الوزن: <span class="font-mono text-amber-400">${m.weight}</span></span>` : '<span></span>'}
+          ${m.pbf != null    ? `<span class="text-slate-500">دهون: <span class="font-mono text-rose-400">${m.pbf}%</span></span>` : '<span></span>'}
+          ${m.smm != null    ? `<span class="text-slate-500">عضلات: <span class="font-mono text-emerald-400">${m.smm}</span></span>` : '<span></span>'}
+        </div>
+        <button data-ib-load="${realIdx}" class="text-xs text-slate-500 hover:text-amber-400 transition">عرض</button>
+        <button data-ib-del="${realIdx}" class="text-xs text-slate-600 hover:text-rose-400 transition">×</button>
+      </div>
+    `;
+  }).join('');
+
+  list.querySelectorAll('[data-ib-load]').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.ibLoad);
+      const m = state.inbody.history[i];
+      state.inbody.current = { ...m };
+      saveState();
+      loadIBInputsFromState();
+      renderIBReport();
+    });
+  });
+  list.querySelectorAll('[data-ib-del]').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.ibDel);
+      state.inbody.history.splice(i, 1);
+      saveState();
+      renderIBReport();
+    });
+  });
+}
+
+function initFitnessTests() {
+  renderTestTable('cooperTable', COOPER_TABLE, 'cooper');
+  renderTestTable('pushupsTable', PUSHUPS_TABLE, 'pushups');
+  renderTestTable('squatsTable', SQUATS_TABLE, 'squats');
+  renderTestTable('rowingTestTable', ROWING_TABLES[2000], 'rowing');
+
+  ['cooperAge','cooperDistance','pushupsAge','pushupsReps','squatsAge','squatsReps'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && state.tests[id] != null) el.value = state.tests[id];
+  });
+
+  ['cooper','pushups','squats'].forEach(test => {
+    const ids = {
+      cooper:  ['cooperAge','cooperDistance'],
+      pushups: ['pushupsAge','pushupsReps'],
+      squats:  ['squatsAge','squatsReps'],
+    }[test];
+    ids.forEach(id => {
+      document.getElementById(id).addEventListener('input', () => evaluateAndDisplay(test));
+    });
+  });
+
+  evaluateAndDisplay('cooper');
+  evaluateAndDisplay('pushups');
+  evaluateAndDisplay('squats');
+
+  document.querySelectorAll('.subtab-btn').forEach(b => {
+    b.addEventListener('click', () => switchTestSubtab(b.dataset.subtab));
+  });
+  switchTestSubtab(state.tests.activeSubtab || 'cooper');
+
+  const rowTestDist = document.getElementById('rowTestDist');
+  const rowTestAge = document.getElementById('rowTestAge');
+  const rowTestTime = document.getElementById('rowTestTime');
+
+  if (state.tests.rowTestDist) rowTestDist.value = state.tests.rowTestDist;
+  if (state.tests.rowTestAge) rowTestAge.value = state.tests.rowTestAge;
+  if (state.tests.rowTestTime) rowTestTime.value = state.tests.rowTestTime;
+
+  rowTestDist.addEventListener('change', () => evaluateRowTest());
+  rowTestAge.addEventListener('input', () => evaluateRowTest());
+  rowTestTime.addEventListener('input', () => evaluateRowTest());
+
+  if (!state.inbody.current.date) {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('ibDate').value = today;
+    state.inbody.current.date = today;
+  }
+  loadIBInputsFromState();
+  Object.keys(IB_KEYS).forEach(elId => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      state.inbody.current = readIBInputs();
+      saveState();
+      renderIBReport();
+    });
+  });
+
+  document.getElementById('ibSave').addEventListener('click', () => {
+    const data = readIBInputs();
+    if (!data.date && !data.weight) {
+      showToast('أدخل التاريخ أو الوزن على الأقل');
+      return;
+    }
+    const existingIdx = state.inbody.history.findIndex(m => m.date === data.date);
+    if (existingIdx >= 0) state.inbody.history[existingIdx] = data;
+    else state.inbody.history.push(data);
+    state.inbody.history.sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+    saveState();
+    renderIBReport();
+    showToast('✓ تم حفظ القياس في السحابة');
+  });
+
+  document.getElementById('ibClearHistory').addEventListener('click', () => {
+    if (state.inbody.history.length === 0) return;
+    state.inbody.history = [];
+    saveState();
+    renderIBReport();
+    showToast('تم مسح السجلّ');
+  });
+
+  renderIBReport();
+}
+
+/* ============================================================
+   APP INITIALIZATION
+   ============================================================ */
+function initApp() {
+  // Coach date
+  const dateEl = document.getElementById('coachDate');
+  if (dateEl) {
+    const now = new Date();
+    const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    dateEl.textContent = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+  }
+
+  // Render all tabs
+  renderRMCards();
+  renderCategoryFilters();
+  renderDictionary();
+  render10RMInputs();
+  updateSelectedCount();
+  renderGymProgram();
+
+  // Run program
+  initRunTestSelector();
+  renderRunStats();
+
+  // Row program
+  initRowSelectors();
+  renderRowStats();
+
+  // Unit toggle
+  if (state.unit === 'lb') setUnit('lb');
+  else refreshAllRMDisplays();
+
+  // Sidebar nav
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  switchTab(state.currentTab || 'rm-calc');
+
+  document.getElementById('unitToggle').addEventListener('click', () => {
+    setUnit(state.unit === 'kg' ? 'lb' : 'kg');
+  });
+  document.getElementById('unitKgLabel').addEventListener('click', () => setUnit('kg'));
+  document.getElementById('unitLbLabel').addEventListener('click', () => setUnit('lb'));
+
+  document.getElementById('clearSelection').addEventListener('click', () => {
+    if (state.selectedExercises.length === 0) return;
+    state.selectedExercises = [];
+    state.tenRMData = {};
+    saveState();
+    document.querySelectorAll('.ex-card').forEach(b => b.classList.remove('ex-selected'));
+    updateSelectedCount();
+    render10RMInputs();
+    renderGymProgram();
+    showToast('تم مسح اختيار التمارين');
+  });
+
+  document.getElementById('gymDaysPerWeek').addEventListener('change', e => {
+    state.gymDaysPerWeek = parseInt(e.target.value);
+    saveState();
+    renderGymProgram();
+  });
+
+  // Run inputs
+  ['runDistance','runAge','runRestHR'].forEach(id => {
+    document.getElementById(id).addEventListener('input', e => {
+      const map = { runDistance:'distance', runAge:'age', runRestHR:'restHR' };
+      state.run[map[id]] = e.target.value;
+      saveState();
+      renderRunStats();
+    });
+  });
+  document.getElementById('runTime').addEventListener('input', e => {
+    let v = e.target.value.replace(/[^0-9:]/g, '');
+    if (v.length > 0 && !v.includes(':')) {
+      if (v.length >= 3) v = v.slice(0, v.length-2) + ':' + v.slice(-2);
+    }
+    e.target.value = v;
+    state.run.time = v;
+    saveState();
+    renderRunStats();
+  });
+  document.getElementById('runTime').addEventListener('blur', e => {
+    const s = parseMMSS(e.target.value);
+    if (s > 0) {
+      e.target.value = formatSeconds(s);
+      state.run.time = e.target.value;
+      saveState();
+      renderRunStats();
+    }
+  });
+  document.getElementById('runDaysPerWeek').addEventListener('change', e => {
+    state.run.daysPerWeek = parseInt(e.target.value);
+    saveState();
+    renderRunStats();
+  });
+
+  // Row inputs
+  const rowTimeInput = document.getElementById('rowTime');
+  rowTimeInput.addEventListener('input', e => {
+    let v = e.target.value.replace(/[^0-9:]/g, '');
+    if (v.length > 0 && !v.includes(':')) {
+      if (v.length >= 3) v = v.slice(0, v.length-2) + ':' + v.slice(-2);
+    }
+    e.target.value = v;
+    state.row.time = v;
+    saveState();
+    renderRowStats();
+  });
+  rowTimeInput.addEventListener('blur', e => {
+    const s = parseMMSS(e.target.value);
+    if (s > 0) {
+      e.target.value = formatSeconds(s);
+      state.row.time = e.target.value;
+      saveState();
+      renderRowStats();
+    }
+  });
+  document.getElementById('rowDaysPerWeek').addEventListener('change', e => {
+    state.row.daysPerWeek = parseInt(e.target.value);
+    saveState();
+    renderRowStats();
+  });
+  document.getElementById('rowDamper').addEventListener('change', e => {
+    state.row.damper = parseInt(e.target.value);
+    saveState();
+    renderRowStats();
+  });
+
+  // Fitness Tests
+  initFitnessTests();
+
+  // Mobile sidebar
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    sidebar.classList.toggle('translate-x-full');
+    overlay.classList.toggle('hidden');
+  });
+  overlay.addEventListener('click', () => {
+    sidebar.classList.add('translate-x-full');
+    overlay.classList.add('hidden');
+  });
+
+  // Logout button in app
+  document.getElementById('logoutBtn').addEventListener('click', doLogout);
+}
+
+/* ============================================================
+   DOM READY — Bind Auth Buttons
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('loginBtn').addEventListener('click', doLogin);
+  document.getElementById('signupBtn').addEventListener('click', doSignup);
+  document.getElementById('showSignup').addEventListener('click', showSignup);
+  document.getElementById('showLogin').addEventListener('click', showLogin);
+  document.getElementById('logoutPendingBtn').addEventListener('click', doLogout);
+
+  // Enter key on auth inputs
+  document.getElementById('loginPassword').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+  document.getElementById('signupPassword').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doSignup();
+  });
+});
+</script>
+
+</body>
+</html>
